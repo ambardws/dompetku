@@ -21,40 +21,40 @@
         <span
           class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tabular-nums"
           :class="overallPercentage >= 100
-            ? 'bg-expense/12 text-expense'
+            ? 'bg-expense/15 text-expense'
             : overallPercentage >= 80
-              ? 'bg-warning/12 text-warning'
-              : 'bg-accent/12 text-accent'"
+              ? 'bg-warning/15 text-warning'
+              : 'bg-accent/15 text-accent'"
         >
-          <DIcon :name="overallPercentage >= 80 ? 'warning' : 'check'" :size="13" weight="bold" />
+          <DIcon :name="overallPercentage >= 80 ? 'warning' : 'check'" :size="12" weight="bold" />
           <span>{{ overallPercentage }}%</span>
         </span>
       </div>
 
-      <div v-if="isLoadingBudgets" class="grid grid-cols-3 gap-3">
+      <div v-if="isLoadingBudgets" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
         <div v-for="i in 3" :key="i" class="h-20 rounded-2xl bg-pill animate-pulse" />
       </div>
 
       <template v-else>
-        <div class="grid grid-cols-3 gap-3">
-          <div class="surface-pill p-3.5">
-            <p class="text-[11px] text-muted">{{ t.budgets.total }}</p>
-            <p class="text-base sm:text-lg font-bold text-ink tabular-nums mt-1 truncate">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="surface-pill p-4 flex sm:block items-center justify-between">
+            <p class="text-xs text-muted">{{ t.budgets.total }}</p>
+            <p class="text-base sm:text-lg font-bold text-ink tabular-nums sm:mt-1 truncate">
               {{ formatMoneyCompact(totalBudget) }}
             </p>
           </div>
-          <div class="surface-pill p-3.5">
-            <p class="text-[11px] text-muted">{{ t.budgets.spent }}</p>
-            <p class="text-base sm:text-lg font-bold text-ink tabular-nums mt-1 truncate">
+          <div class="surface-pill p-4 flex sm:block items-center justify-between">
+            <p class="text-xs text-muted">{{ t.budgets.spent }}</p>
+            <p class="text-base sm:text-lg font-bold text-ink tabular-nums sm:mt-1 truncate">
               {{ formatMoneyCompact(totalSpent) }}
             </p>
           </div>
-          <div class="surface-pill p-3.5">
-            <p class="text-[11px] text-muted">
+          <div class="surface-pill p-4 flex sm:block items-center justify-between">
+            <p class="text-xs text-muted">
               {{ totalRemaining >= 0 ? t.budgets.remaining : t.budgets.over }}
             </p>
             <p
-              class="text-base sm:text-lg font-bold tabular-nums mt-1 truncate"
+              class="text-base sm:text-lg font-bold tabular-nums sm:mt-1 truncate"
               :class="totalRemaining >= 0 ? 'text-accent' : 'text-expense'"
             >
               {{ formatMoneyCompact(Math.abs(totalRemaining)) }}
@@ -67,7 +67,7 @@
             <span class="font-medium text-ink-2">{{ t.budgets.overallProgress }}</span>
             <span class="font-bold text-ink tabular-nums">{{ overallPercentage }}%</span>
           </div>
-          <div class="w-full h-2.5 rounded-full bg-tray overflow-hidden">
+          <div class="w-full h-2.5 rounded-full bg-rule/60 overflow-hidden">
             <div
               class="h-full rounded-full transition-all duration-500"
               :class="overallPercentage >= 100 ? 'bg-expense' : overallPercentage >= 80 ? 'bg-warning' : 'bg-accent'"
@@ -78,7 +78,7 @@
             class="text-xs font-medium flex items-center gap-1.5 pt-0.5"
             :class="overallPercentage >= 100 ? 'text-expense' : overallPercentage >= 80 ? 'text-warning' : 'text-accent'"
           >
-            <DIcon :name="overallPercentage >= 80 ? 'warning' : 'check-circle'" :size="14" weight="fill" />
+            <DIcon :name="overallPercentage >= 80 ? 'warning' : 'check-circle'" :size="16" weight="fill" />
             <span>
               {{
                 overallPercentage >= 100
@@ -111,8 +111,8 @@
         </div>
 
         <div class="surface-pill p-4 flex items-start gap-3">
-          <div class="w-9 h-9 rounded-xl bg-accent/12 text-accent flex items-center justify-center shrink-0">
-            <DIcon name="lightbulb" :size="18" weight="duotone" />
+          <div class="w-10 h-10 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
+            <DIcon name="lightbulb" :size="20" weight="duotone" />
           </div>
           <div>
             <h3 class="text-xs font-bold text-ink">{{ t.budgets.tipTitle }}</h3>
@@ -131,12 +131,12 @@
         </div>
 
         <div v-if="isLoadingBudgets" class="space-y-3">
-          <div v-for="i in 3" :key="i" class="h-32 rounded-2xl bg-pill animate-pulse" />
+          <div v-for="i in 3" :key="i" class="h-48 rounded-2xl bg-pill animate-pulse" />
         </div>
 
         <div v-else-if="budgetsWithStatus.length === 0" class="surface-pill py-12 px-6 text-center space-y-2.5">
-          <div class="w-11 h-11 mx-auto rounded-2xl bg-tray text-muted flex items-center justify-center">
-            <DIcon name="pie" :size="20" />
+          <div class="empty-icon-box">
+            <DIcon name="pie" :size="24" />
           </div>
           <h3 class="text-sm font-bold text-ink">{{ t.budgets.emptyTitle }}</h3>
           <p class="text-xs text-muted">{{ t.budgets.emptyDesc }}</p>

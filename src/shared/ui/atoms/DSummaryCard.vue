@@ -1,34 +1,27 @@
 <template>
-  <div
-    :class="[
-      'relative overflow-hidden rounded-xl p-5 transition-all duration-300',
-      'hover:shadow-sm hover:-translate-y-0.5',
-      cardClasses
-    ]"
-  >
+  <div class="surface-pill relative overflow-hidden p-5 transition-all duration-200 hover:shadow-pill-hover">
     <div class="relative z-10">
       <div class="flex items-center gap-2 mb-2">
-        <div :class="['w-7 h-7 rounded-lg flex items-center justify-center', iconBgClass]">
+        <div :class="['w-7 h-7 rounded-lg flex items-center justify-center', iconBoxClass]">
           <slot name="icon">
-            <svg class="w-3.5 h-3.5" :class="iconClass" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
-            </svg>
+            <DIcon name="wallet" :size="16" />
           </slot>
         </div>
-        <p class="text-xs font-medium text-gray-600 dark:text-gray-400">{{ label }}</p>
+        <p class="text-xs font-medium text-muted">{{ label }}</p>
       </div>
 
-      <p :class="['text-2xl font-bold mb-1', valueClass]">
+      <p :class="['text-2xl font-mono font-bold tabular-nums mb-1', valueClass]">
         {{ formattedValue }}
       </p>
 
-      <p v-if="subtitle" class="text-xs text-gray-500 dark:text-gray-400">{{ subtitle }}</p>
+      <p v-if="subtitle" class="text-xs text-muted">{{ subtitle }}</p>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
 
 interface Props {
   label: string
@@ -45,46 +38,23 @@ const formattedValue = computed(() => {
   return 'Rp ' + Math.abs(props.value).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
 })
 
-const cardClasses = computed(() => {
-  return 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700'
-})
-
-const iconBgClass = computed(() => {
+const iconBoxClass = computed(() => {
   switch (props.variant) {
-    case 'balance':
-      return 'bg-gray-100 dark:bg-gray-700'
     case 'income':
-      return 'bg-emerald-50 dark:bg-emerald-900/20'
+      return 'bg-income/15 text-income'
     case 'expense':
-      return 'bg-rose-50 dark:bg-rose-900/20'
-    default:
-      return 'bg-gray-100 dark:bg-gray-700'
-  }
-})
-
-const iconClass = computed(() => {
-  switch (props.variant) {
+      return 'bg-expense/15 text-expense'
     case 'balance':
-      return 'text-gray-700'
-    case 'income':
-      return 'text-emerald-600'
-    case 'expense':
-      return 'text-rose-600'
+      return 'bg-accent/15 text-accent'
     default:
-      return 'text-gray-700'
+      return 'bg-tray text-ink-2'
   }
 })
 
 const valueClass = computed(() => {
-  switch (props.variant) {
-    case 'balance':
-      return props.value >= 0 ? 'text-gray-900 dark:text-white' : 'text-rose-600 dark:text-rose-400'
-    case 'income':
-      return 'text-gray-900 dark:text-white'
-    case 'expense':
-      return 'text-gray-900 dark:text-white'
-    default:
-      return 'text-gray-900 dark:text-white'
+  if (props.variant === 'balance') {
+    return props.value >= 0 ? 'text-ink' : 'text-expense'
   }
+  return 'text-ink'
 })
 </script>

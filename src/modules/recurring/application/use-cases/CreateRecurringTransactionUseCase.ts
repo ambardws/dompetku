@@ -4,7 +4,7 @@
  */
 import type { RecurringTransactionRepository } from '../../domain/repositories/RecurringTransactionRepository'
 import type { CreateRecurringTransactionInput, RecurringTransaction } from '../../domain/entities/RecurringTransaction'
-import { nanoid } from 'nanoid'
+import { generateUuid } from '../../../../shared/utils/uuid'
 
 export class CreateRecurringTransactionUseCase {
   constructor(private repository: RecurringTransactionRepository) {}
@@ -15,7 +15,7 @@ export class CreateRecurringTransactionUseCase {
 
     // Create recurring transaction template
     const recurringTransaction: RecurringTransaction = {
-      id: nanoid(),
+      id: generateUuid(),
       userId: input.userId,
       type: input.type,
       amount: input.amount,

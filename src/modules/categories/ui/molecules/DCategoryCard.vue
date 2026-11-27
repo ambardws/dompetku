@@ -1,32 +1,35 @@
 <template>
-  <div
-    class="category-card p-3 rounded-lg border transition-all hover:border-gray-300 dark:hover:border-gray-500"
-  >
-    <div class="flex items-center justify-between">
+  <div class="surface-pill p-3.5 transition-all hover:shadow-pill-hover">
+    <div class="flex items-center justify-between gap-3">
       <!-- Category Info -->
-      <div class="flex items-center gap-3 flex-1">
+      <div class="flex items-center gap-3 flex-1 min-w-0">
         <div
-          class="w-10 h-10 rounded-lg flex items-center justify-center text-xl bg-gray-100 dark:bg-gray-700"
+          class="w-10 h-10 rounded-xl flex items-center justify-center text-lg bg-tray shrink-0"
+          :style="category.color ? { backgroundColor: category.color + '18' } : undefined"
         >
           {{ category.icon }}
         </div>
 
-        <div class="flex-1">
-          <h3 class="text-sm font-semibold text-gray-900 dark:text-white">{{ category.name }}</h3>
-          <div class="flex items-center gap-2 mt-0.5">
+        <div class="flex-1 min-w-0">
+          <h3 class="text-sm font-semibold text-ink truncate">{{ category.name }}</h3>
+          <div class="flex items-center gap-1.5 mt-0.5">
             <span
               :class="[
-                'text-xs px-2 py-0.5 rounded-full font-medium',
+                'text-[11px] px-2 py-0.5 rounded-full font-semibold',
                 category.type === 'income'
-                  ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
-                  : 'bg-orange-50 dark:bg-orange-900/20 text-orange-700 dark:text-orange-400'
+                  ? 'bg-income/15 text-income'
+                  : 'bg-expense/15 text-expense'
               ]"
             >
-              {{ category.type === 'income' ? 'Income' : 'Expense' }}
+              {{
+                category.type === 'income'
+                  ? (locale === 'id' ? 'Pemasukan' : 'Income')
+                  : (locale === 'id' ? 'Pengeluaran' : 'Expense')
+              }}
             </span>
             <span
               v-if="category.isDefault"
-              class="text-xs px-2 py-0.5 rounded-full font-medium bg-gray-100 dark:bg-gray-700 text-gray-600 dark:text-gray-400"
+              class="text-[11px] px-2 py-0.5 rounded-full font-medium bg-tray text-muted"
             >
               Default
             </span>
@@ -35,40 +38,37 @@
       </div>
 
       <!-- Actions -->
-      <div v-if="!category.isDefault" class="flex items-center gap-1">
+      <div v-if="!category.isDefault" class="flex items-center gap-1 shrink-0">
         <button
           type="button"
-          class="p-1.5 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-          title="Edit category"
+          class="icon-btn rounded-full text-muted hover:text-ink hover:bg-tray"
+          :title="locale === 'id' ? 'Ubah kategori' : 'Edit category'"
           @click="$emit('edit', category)"
         >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-          </svg>
+          <DIcon name="edit" :size="16" />
         </button>
 
         <button
           type="button"
-          class="p-1.5 rounded-lg text-gray-600 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-          title="Delete category"
+          class="icon-btn rounded-full text-muted hover:text-expense hover:bg-expense/10"
+          :title="locale === 'id' ? 'Hapus kategori' : 'Delete category'"
           @click="$emit('delete', category)"
         >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-          </svg>
+          <DIcon name="trash" :size="16" />
         </button>
       </div>
 
-      <div v-else class="text-xs text-gray-400 dark:text-gray-500">
-        Cannot edit/delete
-      </div>
+      <span v-else class="text-[11px] text-muted shrink-0">
+        {{ locale === 'id' ? 'Bawaan' : 'System' }}
+      </span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
 import type { Category } from '~modules/categories/domain/entities/Category'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
+import { useLocale } from '~shared/composables/useLocale'
 
 interface Props {
   category: Category
@@ -79,13 +79,8 @@ interface Emits {
   (e: 'delete', category: Category): void
 }
 
-const props = defineProps<Props>()
+defineProps<Props>()
 defineEmits<Emits>()
 
+const { locale } = useLocale()
 </script>
-
-<style scoped>
-.category-card {
-  @apply bg-white dark:bg-gray-700 border-gray-200 dark:border-gray-600;
-}
-</style>

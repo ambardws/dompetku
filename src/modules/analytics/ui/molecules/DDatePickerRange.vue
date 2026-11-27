@@ -5,22 +5,20 @@
       type="button"
       :disabled="disabled"
       :class="inputClasses"
-      class="w-full rounded-lg border px-2.5 py-2 transition-all duration-300 focus:outline-none text-left flex items-center gap-2"
+      class="w-full h-11 rounded-xl border px-3 transition-colors duration-200 focus:outline-none focus:ring-2 text-left flex items-center gap-2.5"
       @click="openModal"
     >
-      <!-- Calendar Icon -->
-      <div class="flex items-center justify-center w-6 h-6 rounded transition-all duration-300 flex-shrink-0"
-           :class="isOpen ? 'bg-primary-500 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400'">
-        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-          <line x1="16" y1="2" x2="16" y2="6"></line>
-          <line x1="8" y1="2" x2="8" y2="6"></line>
-          <line x1="3" y1="10" x2="21" y2="10"></line>
-        </svg>
+      <div
+        class="flex items-center justify-center w-7 h-7 rounded-lg transition-colors flex-shrink-0"
+        :class="isOpen ? 'bg-accent-strong text-accent-fg' : 'bg-tray text-muted'"
+      >
+        <DIcon name="calendar" :size="16" />
       </div>
 
-      <!-- Range Text -->
-      <span :class="displayText ? 'text-gray-900 dark:text-white font-semibold text-xs' : 'text-gray-400 dark:text-gray-500 text-xs'" class="flex-1 min-w-0">
+      <span
+        :class="displayText ? 'text-ink font-semibold text-xs tabular-nums' : 'text-muted text-xs'"
+        class="flex-1 min-w-0 truncate"
+      >
         {{ displayText || placeholder }}
       </span>
     </button>
@@ -29,97 +27,87 @@
     <Teleport to="body">
       <div
         v-show="isOpen"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
+        class="fixed inset-0 z-modal flex items-end sm:items-center justify-center"
         @click="closeModal"
       >
-        <!-- Backdrop with fade animation -->
         <Transition
-          enter-active-class="transition-opacity duration-300 ease-out"
+          enter-active-class="transition-opacity duration-200 ease-out"
           enter-from-class="opacity-0"
           enter-to-class="opacity-100"
-          leave-active-class="transition-opacity duration-200 ease-in"
+          leave-active-class="transition-opacity duration-150 ease-in"
           leave-from-class="opacity-100"
           leave-to-class="opacity-0"
         >
-          <div v-show="isOpen" class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+          <div v-show="isOpen" class="absolute inset-0 overlay-backdrop"></div>
         </Transition>
 
-        <!-- Modal Content with Slide Up Animation -->
         <Transition
-          enter-active-class="transition-all duration-300 ease-out"
-          enter-from-class="translate-y-full opacity-0"
+          enter-active-class="transition-all duration-200 ease-out"
+          enter-from-class="translate-y-6 opacity-0"
           enter-to-class="translate-y-0 opacity-100"
-          leave-active-class="transition-all duration-200 ease-in"
+          leave-active-class="transition-all duration-150 ease-in"
           leave-from-class="translate-y-0 opacity-100"
-          leave-to-class="translate-y-full opacity-0"
+          leave-to-class="translate-y-6 opacity-0"
         >
           <div
             v-show="isOpen"
-            class="relative bg-white dark:bg-gray-800 w-full sm:w-auto sm:min-w-[400px] rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[85vh] overflow-hidden"
+            class="relative bg-pill border border-rule w-full sm:w-auto sm:min-w-[380px] rounded-t-3xl sm:rounded-3xl shadow-popover max-h-[85vh] overflow-hidden"
             @click.stop
           >
             <!-- Handle Bar (Mobile) -->
             <div class="flex justify-center pt-3 pb-1 sm:hidden">
-              <div class="w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full"></div>
+              <div class="w-10 h-1 bg-rule rounded-full"></div>
             </div>
 
             <!-- Header -->
-            <div class="px-4 py-3 sm:px-5 sm:py-4 border-b border-gray-200 dark:border-gray-700">
+            <div class="px-4 py-3 sm:px-5 sm:py-4 border-b border-rule">
               <div class="flex items-center justify-between">
                 <button
                   type="button"
-                  class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-400 transition-colors"
+                  class="icon-btn hover:bg-tray text-ink-2"
                   @click="previousMonth"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="15 18 9 12 15 6"></polyline>
-                  </svg>
+                  <DIcon name="back" :size="16" />
                 </button>
-
-                <div class="text-center">
-                  <button
-                    type="button"
-                    class="text-lg font-bold text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 px-4 py-2 rounded-lg transition-colors"
-                    @click="goToToday"
-                  >
-                    {{ currentMonth }} {{ currentYear }}
-                  </button>
-                </div>
 
                 <button
                   type="button"
-                  class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-400 transition-colors"
+                  class="text-base font-bold text-ink hover:bg-tray px-3 py-1.5 rounded-xl transition-colors tabular-nums"
+                  @click="goToToday"
+                >
+                  {{ currentMonth }} {{ currentYear }}
+                </button>
+
+                <button
+                  type="button"
+                  class="icon-btn hover:bg-tray text-ink-2"
                   @click="nextMonth"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <polyline points="9 18 15 12 9 6"></polyline>
-                  </svg>
+                  <DIcon name="chevron-right" :size="16" />
                 </button>
               </div>
             </div>
 
             <!-- Weekday Headers -->
-            <div class="grid grid-cols-7 gap-0.5 px-2 py-2 bg-gray-50 dark:bg-gray-900/30">
+            <div class="grid grid-cols-7 gap-0.5 px-3 py-2 bg-tray/70">
               <div
                 v-for="day in weekdayNames"
                 :key="day"
-                class="text-xs font-semibold text-center text-gray-500 dark:text-gray-400 py-1.5"
+                class="text-xs font-semibold text-center text-muted py-1"
               >
                 {{ day }}
               </div>
             </div>
 
             <!-- Calendar Days -->
-            <div class="px-2 py-3">
+            <div class="px-3 py-3">
               <div class="grid grid-cols-7 gap-0.5">
-                <!-- Empty cells for first week padding -->
                 <div
                   v-for="n in firstDayOfWeek"
                   :key="'empty-' + n"
                   class="aspect-square"
                 ></div>
 
-                <!-- Day cells with range selection -->
                 <button
                   v-for="date in daysInMonth.days"
                   :key="date.day"
@@ -132,11 +120,10 @@
                   <span class="relative z-10">{{ date.day }}</span>
                   <span
                     v-if="date.isToday && !date.isSelected && !date.isInRange"
-                    class="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-primary-500"
+                    class="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-accent"
                   ></span>
                 </button>
 
-                <!-- Empty cells for padding -->
                 <div
                   v-for="n in (42 - firstDayOfWeek - daysInMonth.totalDays)"
                   :key="'pad-' + n"
@@ -146,41 +133,39 @@
             </div>
 
             <!-- Footer with Quick Select -->
-            <div class="border-t border-gray-200 dark:border-gray-700">
-              <!-- Quick Select Buttons -->
-              <div class="px-4 py-3 border-b border-gray-200 dark:border-gray-700">
-                <p class="text-xs font-medium text-gray-500 dark:text-gray-400 mb-2">
-                  Quick Select
+            <div class="border-t border-rule">
+              <div class="px-4 py-3 border-b border-rule">
+                <p class="text-xs font-medium text-muted mb-2">
+                  {{ locale === 'id' ? 'Pilih Cepat' : 'Quick Select' }}
                 </p>
-                <div class="grid grid-cols-4 gap-2">
+                <div class="grid grid-cols-4 gap-1.5">
                   <button
                     v-for="preset in quickPresets"
                     :key="preset.value"
                     type="button"
+                    class="px-2 py-1.5 text-xs font-medium rounded-xl border border-rule bg-tray/60 hover:border-accent hover:bg-accent/10 hover:text-accent transition-colors text-ink-2"
                     @click="selectPreset(preset)"
-                    class="px-2 py-1.5 text-xs font-medium rounded-lg border border-gray-200 dark:border-gray-600 hover:border-primary-500 dark:hover:border-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-all text-gray-700 dark:text-gray-300"
                   >
                     {{ preset.label }}
                   </button>
                 </div>
               </div>
 
-              <!-- Action Buttons -->
-              <div class="px-3 py-3 flex gap-2">
+              <div class="px-4 py-3 flex gap-2">
                 <button
                   type="button"
-                  class="flex-1 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition-colors"
+                  class="btn btn-secondary flex-1"
                   @click="closeModal"
                 >
-                  Cancel
+                  {{ locale === 'id' ? 'Batal' : 'Cancel' }}
                 </button>
                 <button
                   type="button"
                   :disabled="!tempFromDate || !tempToDate"
-                  class="flex-1 px-4 py-2.5 text-sm font-semibold text-white bg-primary-500 hover:bg-primary-600 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-colors shadow-md"
+                  class="btn btn-primary flex-1"
                   @click="applyRange"
                 >
-                  Apply
+                  {{ locale === 'id' ? 'Terapkan' : 'Apply' }}
                 </button>
               </div>
             </div>
@@ -193,6 +178,8 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
+import { useLocale } from '~shared/composables/useLocale'
 
 interface DateInfo {
   day: number
@@ -226,42 +213,46 @@ const emit = defineEmits<{
   'update:modelValue': [value: { from: Date; to: Date } | undefined]
 }>()
 
-// Month names in Indonesian
-// Month names in English
-const monthNames = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-]
+const { locale } = useLocale()
 
-const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const monthNames = computed(() =>
+  locale.value === 'id'
+    ? ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+    : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+)
 
-// Quick preset options
-const quickPresets: QuickPreset[] = [
+const weekdayNames = computed(() =>
+  locale.value === 'id'
+    ? ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
+    : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+)
+
+const quickPresets = computed<QuickPreset[]>(() => [
   {
-    label: '7 Days',
+    label: locale.value === 'id' ? '7 Hari' : '7 Days',
     value: '7-days',
     from: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000),
     to: new Date(),
   },
   {
-    label: '30 Days',
+    label: locale.value === 'id' ? '30 Hari' : '30 Days',
     value: '30-days',
     from: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
     to: new Date(),
   },
   {
-    label: 'This Month',
+    label: locale.value === 'id' ? 'Bulan Ini' : 'This Month',
     value: 'mtd',
     from: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
     to: new Date(),
   },
   {
-    label: 'Last Month',
+    label: locale.value === 'id' ? 'Bulan Lalu' : 'Last Month',
     value: 'last-month',
     from: new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1),
     to: new Date(new Date().getFullYear(), new Date().getMonth(), 0, 23, 59, 59),
   },
-]
+])
 
 const isOpen = ref(false)
 const viewDate = ref(new Date())
@@ -269,7 +260,7 @@ const tempFromDate = ref('')
 const tempToDate = ref('')
 const hoverDate = ref<Date | null>(null)
 
-const currentMonth = computed(() => monthNames[viewDate.value.getMonth()])
+const currentMonth = computed(() => monthNames.value[viewDate.value.getMonth()])
 const currentYear = computed(() => viewDate.value.getFullYear())
 
 const displayText = computed(() => {
@@ -278,22 +269,22 @@ const displayText = computed(() => {
   const from = new Date(props.modelValue.from)
   const to = new Date(props.modelValue.to)
 
-  return `${from.getDate()} ${monthNames[from.getMonth()]} ${from.getFullYear()} → ${to.getDate()} ${monthNames[to.getMonth()]} ${to.getFullYear()}`
+  return `${from.getDate()} ${monthNames.value[from.getMonth()]} ${from.getFullYear()} → ${to.getDate()} ${monthNames.value[to.getMonth()]} ${to.getFullYear()}`
 })
 
 const inputClasses = computed(() => {
   const classes = []
 
   if (isOpen.value) {
-    classes.push('border-primary-500 dark:border-primary-400')
+    classes.push('border-accent ring-2 ring-accent/20')
   } else {
-    classes.push('border-gray-300 dark:border-gray-600')
+    classes.push('border-rule focus:ring-accent/20')
   }
 
   if (!props.disabled) {
-    classes.push('hover:border-primary-300 dark:hover:border-primary-500', 'bg-white dark:bg-gray-700')
+    classes.push('hover:border-muted/60 bg-pill')
   } else {
-    classes.push('cursor-not-allowed opacity-60', 'bg-gray-100 dark:bg-gray-800')
+    classes.push('cursor-not-allowed opacity-60 bg-tray')
   }
 
   return classes.join(' ')
@@ -312,7 +303,6 @@ const daysInMonth = computed(() => {
   const today = new Date()
   today.setHours(0, 0, 0, 0)
 
-  // Parse temp dates for comparison
   let fromDate: Date | null = null
   let toDate: Date | null = null
 
@@ -342,7 +332,7 @@ const daysInMonth = computed(() => {
 
       return {
         day: i + 1,
-        date: date,
+        date,
         isToday: date.getTime() === today.getTime(),
         isSelected,
         isInRange,
@@ -356,27 +346,28 @@ const daysInMonth = computed(() => {
 
 const getDateClasses = (dateInfo: DateInfo) => {
   const classes = [
-    'aspect-square rounded-lg text-sm font-medium transition-all duration-150 relative'
+    'aspect-square rounded-xl text-sm font-medium tabular-nums transition-colors relative flex items-center justify-center'
   ]
 
   if (dateInfo.isRangeStart || dateInfo.isRangeEnd) {
-    classes.push('bg-primary-500 text-white shadow-md')
+    classes.push('bg-accent-strong text-accent-fg font-semibold shadow-sm')
   } else if (dateInfo.isInRange) {
-    classes.push('bg-primary-100 dark:bg-primary-900/30 text-primary-700 dark:text-primary-300')
+    classes.push('bg-accent/15 text-accent font-medium')
   } else if (dateInfo.isSelected) {
-    classes.push('bg-primary-500 text-white shadow-md')
+    classes.push('bg-accent-strong text-accent-fg font-semibold shadow-sm')
   } else if (dateInfo.isToday) {
-    classes.push('bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 font-semibold')
+    classes.push('bg-accent/10 text-accent font-semibold')
   } else {
-    classes.push('hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-700 dark:text-gray-300')
+    classes.push('hover:bg-tray text-ink')
   }
 
-  // Rounded corners for range
   if (dateInfo.isInRange) {
-    if (dateInfo.isRangeStart) {
-      classes.push('rounded-r-lg rounded-l-none')
+    if (dateInfo.isRangeStart && dateInfo.isRangeEnd) {
+      classes.push('rounded-xl')
+    } else if (dateInfo.isRangeStart) {
+      classes.push('rounded-l-xl rounded-r-none')
     } else if (dateInfo.isRangeEnd) {
-      classes.push('rounded-l-lg rounded-r-none')
+      classes.push('rounded-r-xl rounded-l-none')
     } else {
       classes.push('rounded-none')
     }
@@ -389,7 +380,6 @@ const openModal = () => {
   if (props.disabled) return
   isOpen.value = true
 
-  // Set temp values from current modelValue
   if (props.modelValue?.from) {
     const from = new Date(props.modelValue.from)
     const year = from.getFullYear()
@@ -413,23 +403,19 @@ const closeModal = () => {
 }
 
 const selectDate = (dateInfo: DateInfo) => {
-  // Use local date string to avoid timezone issues
   const year = dateInfo.date.getFullYear()
   const month = String(dateInfo.date.getMonth() + 1).padStart(2, '0')
   const day = String(dateInfo.date.getDate()).padStart(2, '0')
   const dateStr = `${year}-${month}-${day}`
 
   if (!tempFromDate.value || (tempFromDate.value && tempToDate.value)) {
-    // Start new range
     tempFromDate.value = dateStr
     tempToDate.value = ''
   } else if (!tempToDate.value) {
-    // Complete range
     const fromDate = new Date(tempFromDate.value + 'T00:00:00')
     const toDate = dateInfo.date
 
     if (toDate < fromDate) {
-      // If selected date is before from date, swap them
       tempToDate.value = tempFromDate.value
       tempFromDate.value = dateStr
     } else {
@@ -444,9 +430,7 @@ const onDateMouseEnter = (dateInfo: DateInfo) => {
   }
 }
 
-const onDateMouseLeave = () => {
-  // Keep hover for visual feedback
-}
+const onDateMouseLeave = () => {}
 
 const previousMonth = () => {
   const newDate = new Date(viewDate.value)
@@ -481,7 +465,6 @@ const applyRange = () => {
     return
   }
 
-  // Parse dates using local time (not UTC) to avoid timezone issues
   const fromParts = tempFromDate.value.split('-').map(Number)
   const toParts = tempToDate.value.split('-').map(Number)
 

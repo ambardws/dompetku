@@ -1,34 +1,37 @@
 <template>
   <div class="w-full">
-    <label v-if="label" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+    <label v-if="label" class="form-label">
       {{ label }}
-      <span v-if="required" class="text-red-500">*</span>
+      <span v-if="required" class="text-expense">*</span>
     </label>
 
     <div class="relative">
-      <div class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400 font-medium">
-        Rp
+      <div class="relative">
+        <div class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-muted font-mono font-medium select-none">
+          Rp
+        </div>
+
+        <input
+          :value="displayValue"
+          type="text"
+          inputmode="decimal"
+          :placeholder="placeholder"
+          :disabled="disabled"
+          :class="inputClasses"
+          class="w-full h-11 rounded-xl border px-3.5 pl-11 text-sm font-mono tabular-nums transition-colors duration-200 focus:outline-none focus:ring-2 text-ink placeholder:text-muted"
+          @input="handleInput"
+          @blur="handleBlur"
+          @focus="handleFocus"
+        />
       </div>
 
-      <input
-        :value="displayValue"
-        type="text"
-        inputmode="decimal"
-        :placeholder="placeholder"
-        :disabled="disabled"
-        :class="inputClasses"
-        class="w-full rounded-xl border px-4 py-3 pl-12 transition-all duration-200 focus:outline-none focus:ring-2 text-gray-900 dark:text-white placeholder-gray-400 dark:placeholder-gray-500"
-        @input="handleInput"
-        @blur="handleBlur"
-        @focus="handleFocus"
-      />
-
-      <div class="absolute right-4 top-1/2 -translate-y-1/2 flex gap-2">
+      <div v-if="quickAmounts.length > 0" class="mt-2 flex flex-wrap gap-1.5">
         <button
           v-for="quick in quickAmounts"
           :key="quick"
           type="button"
-          class="px-2 py-1 text-xs font-medium text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-900/20 rounded-lg hover:bg-primary-100 dark:hover:bg-primary-900/30 transition-colors"
+          :disabled="disabled"
+          class="h-7 px-2.5 text-xs font-mono font-medium tabular-nums text-accent bg-accent/10 hover:bg-accent/20 rounded-lg transition-colors disabled:opacity-50"
           @click="setQuickAmount(quick)"
         >
           {{ formatQuickAmount(quick) }}
@@ -36,11 +39,11 @@
       </div>
     </div>
 
-    <p v-if="error" class="mt-2 text-sm text-red-500 animate-slide-down">
+    <p v-if="error" class="mt-1.5 text-xs font-medium text-expense animate-slide-down">
       {{ error }}
     </p>
 
-    <p v-else-if="hint" class="mt-2 text-sm text-gray-500 dark:text-gray-400">
+    <p v-else-if="hint" class="mt-1.5 text-xs text-muted">
       {{ hint }}
     </p>
   </div>
@@ -80,13 +83,13 @@ const displayValue = computed(() => {
 
 const inputClasses = computed(() => {
   const state = props.error
-    ? 'border-red-300 dark:border-red-600 focus:border-red-500 focus:ring-red-500/20'
+    ? 'border-expense focus:border-expense focus:ring-expense/20'
     : isFocused.value
-    ? 'border-primary-500 dark:border-primary-400 focus:border-primary-500 focus:ring-primary-500/20'
-    : 'border-gray-300 dark:border-gray-600 focus:border-primary-500 dark:focus:border-primary-400 focus:ring-primary-500/20'
-  const disabled = props.disabled ? 'bg-gray-100 dark:bg-gray-800 cursor-not-allowed' : 'bg-white dark:bg-gray-700'
+    ? 'border-accent focus:border-accent focus:ring-accent/20'
+    : 'border-rule hover:border-muted/60 focus:border-accent focus:ring-accent/20'
+  const surface = props.disabled ? 'bg-tray text-muted cursor-not-allowed opacity-70' : 'bg-pill'
 
-  return `${state} ${disabled}`
+  return `${state} ${surface}`
 })
 
 const formatNumber = (num: number): string => {

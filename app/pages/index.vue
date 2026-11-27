@@ -11,22 +11,34 @@
             <button
               type="button"
               @click="hideBalance = !hideBalance"
-              class="p-1 -m-1 rounded-lg text-muted hover:text-ink transition-colors focus-ring"
+              class="w-8 h-8 -my-1.5 rounded-lg inline-flex items-center justify-center text-muted hover:text-ink hover:bg-tray transition-colors focus-ring"
               :aria-label="hideBalance ? t.home.showBalance : t.home.hideBalance"
             >
-              <DIcon :name="hideBalance ? 'eye-off' : 'eye'" :size="15" />
+              <DIcon :name="hideBalance ? 'eye-off' : 'eye'" :size="16" />
             </button>
           </div>
 
           <div class="flex items-baseline gap-3 flex-wrap">
-            <h1 class="text-4xl sm:text-5xl font-bold tracking-tighter leading-[1.05] text-ink tabular-nums">
+            <h1 class="text-4xl sm:text-5xl font-bold tracking-tight leading-[1.08] text-ink tabular-nums">
               {{ hideBalance ? 'Rp ••••••••' : formatMoney(summary.balance) }}
             </h1>
             <span
               v-if="summary.income > 0"
-              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-accent/12 text-accent text-xs font-bold tabular-nums"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold tabular-nums"
+              :class="
+                summary.savingsRate > 0
+                  ? 'bg-accent/15 text-accent'
+                  : summary.savingsRate < 0
+                    ? 'bg-expense/15 text-expense'
+                    : 'bg-tray text-ink-2 border border-rule'
+              "
             >
-              <DIcon name="arrow-up-right" :size="13" weight="bold" />
+              <DIcon
+                v-if="summary.savingsRate !== 0"
+                :name="summary.savingsRate > 0 ? 'arrow-up-right' : 'arrow-down'"
+                :size="12"
+                weight="bold"
+              />
               <span>{{ summary.savingsRate }}% {{ t.home.saved.toLowerCase() }}</span>
             </span>
           </div>
@@ -49,12 +61,12 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5">
-          <NuxtLink to="/transactions/add" class="btn btn-primary text-xs">
-            <DIcon name="plus" :size="15" weight="bold" />
+          <NuxtLink to="/transactions/add" class="btn btn-primary">
+            <DIcon name="plus" :size="16" weight="bold" />
             <span>{{ t.home.record }}</span>
           </NuxtLink>
-          <NuxtLink to="/transactions/add?scan=1" class="btn btn-secondary text-xs">
-            <DIcon name="scan" :size="15" />
+          <NuxtLink to="/transactions/add?scan=1" class="btn btn-secondary">
+            <DIcon name="scan" :size="16" />
             <span>{{ t.home.scanReceipt }}</span>
           </NuxtLink>
         </div>
@@ -62,15 +74,21 @@
 
       <!-- Minimal Single-Line Cashflow Proportion Track -->
       <div class="mt-6 flex flex-col sm:flex-row sm:items-center gap-4">
-        <div class="flex-1 h-1.5 rounded-full bg-tray overflow-hidden flex gap-0.5">
-          <div
-            class="h-full bg-accent rounded-l-full transition-all duration-500"
-            :style="{ width: `${cashflowBar.incomePct}%` }"
-          />
-          <div
-            class="h-full bg-expense/80 rounded-r-full transition-all duration-500"
-            :style="{ width: `${cashflowBar.expensePct}%` }"
-          />
+        <div class="flex-1 space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] font-semibold tabular-nums">
+            <span class="text-accent">{{ cashflowBar.incomePct }}% {{ t.home.income }}</span>
+            <span class="text-expense">{{ cashflowBar.expensePct }}% {{ t.home.expense }}</span>
+          </div>
+          <div class="h-2 rounded-full bg-rule/60 overflow-hidden flex gap-0.5">
+            <div
+              class="h-full bg-accent rounded-l-full transition-all duration-500"
+              :style="{ width: `${cashflowBar.incomePct}%` }"
+            />
+            <div
+              class="h-full bg-expense/85 rounded-r-full transition-all duration-500"
+              :style="{ width: `${cashflowBar.expensePct}%` }"
+            />
+          </div>
         </div>
         <div class="w-full sm:w-64 shrink-0">
           <DPeriodSelector v-model="currentPeriod" />
@@ -80,57 +98,92 @@
 
     <!-- Asymmetric Desktop Bento (7 : 5) -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-      <!-- Left Column (7/12): Recent Activity -->
-      <section class="lg:col-span-7 surface-tray space-y-3">
-        <div class="flex items-center justify-between px-1">
-          <div class="flex items-center gap-2">
-            <h2 class="text-sm font-bold text-ink">{{ t.home.recentActivity }}</h2>
-            <span class="px-2 py-0.5 rounded-full bg-accent/12 text-accent text-[11px] font-bold tabular-nums">
-              {{ transactions.length }}
-            </span>
-          </div>
-          <NuxtLink
-            to="/transactions"
-            class="text-xs font-semibold text-accent hover:underline focus-ring rounded"
-          >
-            {{ t.common.seeAll }}
-          </NuxtLink>
-        </div>
-
-        <ClientOnly>
-          <template #fallback>
-            <DTransactionListSkeleton />
-          </template>
-
-          <div v-if="isLoading" class="space-y-2.5">
-            <div v-for="i in 4" :key="i" class="h-16 rounded-2xl bg-pill animate-pulse" />
-          </div>
-
-          <div v-else-if="recentTransactions.length > 0" class="space-y-2.5">
-            <DTransactionRow
-              v-for="item in recentTransactions"
-              :key="item.id"
-              :transaction="item"
-              @edit="handleEditTransaction"
-              @delete="handleDeleteTransaction"
-            />
-          </div>
-
-          <div v-else class="surface-pill py-10 px-6 text-center space-y-3">
-            <div class="w-11 h-11 mx-auto rounded-2xl bg-tray text-muted flex items-center justify-center">
-              <DIcon name="list" :size="20" />
+      <!-- Left Column (7/12): Recent Activity + Top Spending Breakdown -->
+      <div class="lg:col-span-7 space-y-5">
+        <section class="surface-tray space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <div class="flex items-center gap-2">
+              <h2 class="text-sm font-bold text-ink">{{ t.home.recentActivity }}</h2>
+              <span class="px-2 py-0.5 rounded-full bg-accent/15 text-accent text-[11px] font-bold tabular-nums">
+                {{ transactions.length }}
+              </span>
             </div>
-            <div>
-              <p class="text-sm font-bold text-ink">{{ t.home.emptyTitle }}</p>
-              <p class="text-xs text-muted mt-1">{{ t.home.emptyDesc }}</p>
-            </div>
-            <NuxtLink to="/transactions/add" class="btn btn-primary text-xs">
-              <DIcon name="plus" :size="14" weight="bold" />
-              <span>{{ t.home.recordFirst }}</span>
+            <NuxtLink
+              to="/transactions"
+              class="text-xs font-semibold text-accent hover:underline focus-ring rounded"
+            >
+              {{ t.common.seeAll }}
             </NuxtLink>
           </div>
-        </ClientOnly>
-      </section>
+
+          <ClientOnly>
+            <template #fallback>
+              <DTransactionListSkeleton />
+            </template>
+
+            <div v-if="isLoading" class="space-y-2.5">
+              <div v-for="i in 4" :key="i" class="h-[68px] rounded-2xl bg-pill animate-pulse" />
+            </div>
+
+            <div v-else-if="recentTransactions.length > 0" class="space-y-2.5">
+              <DTransactionRow
+                v-for="item in recentTransactions"
+                :key="item.id"
+                :transaction="item"
+                @edit="handleEditTransaction"
+                @delete="handleDeleteTransaction"
+              />
+            </div>
+
+            <div v-else class="surface-pill py-10 px-6 text-center space-y-3">
+              <div class="empty-icon-box">
+                <DIcon name="list" :size="24" />
+              </div>
+              <div>
+                <p class="text-sm font-bold text-ink">{{ t.home.emptyTitle }}</p>
+                <p class="text-xs text-muted mt-1">{{ t.home.emptyDesc }}</p>
+              </div>
+              <NuxtLink to="/transactions/add" class="btn btn-primary btn-sm">
+                <DIcon name="plus" :size="16" weight="bold" />
+                <span>{{ t.home.recordFirst }}</span>
+              </NuxtLink>
+            </div>
+          </ClientOnly>
+        </section>
+
+        <!-- Category Spending Breakdown (Instant computed from active period) -->
+        <section v-if="topExpenseCategories.length > 0" class="surface-tray space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-bold text-ink">{{ t.home.categoryBreakdown }}</h2>
+            <NuxtLink
+              to="/insights"
+              class="text-xs font-semibold text-accent hover:underline focus-ring rounded"
+            >
+              {{ t.nav.insights }}
+            </NuxtLink>
+          </div>
+
+          <div class="surface-pill p-4 space-y-3.5">
+            <div v-for="cat in topExpenseCategories" :key="cat.name" class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-semibold text-ink truncate">{{ cat.name }}</span>
+                <div class="flex items-center gap-2 shrink-0 tabular-nums">
+                  <span class="font-bold text-ink">{{ formatMoney(cat.amount) }}</span>
+                  <span class="px-1.5 py-0.5 rounded-md bg-tray text-[11px] font-bold text-muted">
+                    {{ cat.percentage }}%
+                  </span>
+                </div>
+              </div>
+              <div class="h-2 rounded-full bg-rule/60 overflow-hidden">
+                <div
+                  class="h-full rounded-full bg-accent transition-all duration-500"
+                  :style="{ width: `${cat.percentage}%` }"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
 
       <!-- Right Column (5/12): Budget Health + Upcoming Bills -->
       <aside class="lg:col-span-5 space-y-5">
@@ -162,7 +215,7 @@
                   {{ item.percentage }}%
                 </span>
               </div>
-              <div class="h-2 rounded-full bg-tray overflow-hidden">
+              <div class="h-2 rounded-full bg-rule/60 overflow-hidden">
                 <div
                   class="h-full rounded-full transition-all duration-500"
                   :class="item.percentage >= 100 ? 'bg-expense' : item.percentage >= 80 ? 'bg-warning' : 'bg-accent'"
@@ -177,7 +230,7 @@
 
           <div v-else class="surface-pill p-5 text-center space-y-2.5">
             <p class="text-xs font-medium text-muted">{{ t.home.noBudgetsYet }}</p>
-            <NuxtLink to="/budgets" class="btn btn-secondary text-xs py-1.5 px-4">
+            <NuxtLink to="/budgets" class="btn btn-secondary btn-sm">
               {{ t.home.setBudget }}
             </NuxtLink>
           </div>
@@ -196,18 +249,18 @@
           </div>
 
           <div v-if="isLoadingSide" class="space-y-2">
-            <div class="h-14 rounded-2xl bg-pill animate-pulse" />
+            <div class="h-16 rounded-2xl bg-pill animate-pulse" />
           </div>
 
           <div v-else-if="upcomingReminders.length > 0" class="space-y-2">
             <div
               v-for="bill in upcomingReminders"
               :key="bill.id"
-              class="surface-pill px-3.5 py-3 flex items-center justify-between gap-3"
+              class="surface-pill px-4 py-3 flex items-center justify-between gap-3"
             >
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-accent/12 text-accent flex items-center justify-center shrink-0">
-                  <DIcon name="bell" :size="16" />
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-10 h-10 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
+                  <DIcon name="bell" :size="20" />
                 </div>
                 <div class="min-w-0">
                   <p class="text-xs font-bold text-ink truncate">{{ bill.title }}</p>
@@ -222,7 +275,7 @@
 
           <div v-else class="surface-pill p-5 text-center space-y-2.5">
             <p class="text-xs font-medium text-muted">{{ t.home.noBillsYet }}</p>
-            <NuxtLink to="/reminders" class="btn btn-secondary text-xs py-1.5 px-4">
+            <NuxtLink to="/reminders" class="btn btn-secondary btn-sm">
               {{ t.home.addReminder }}
             </NuxtLink>
           </div>
@@ -292,6 +345,26 @@ const cashflowBar = computed(() => {
   if (total === 0) return { incomePct: 0, expensePct: 0 }
   const incomePct = Math.round((summary.value.income / total) * 100)
   return { incomePct, expensePct: 100 - incomePct }
+})
+
+const topExpenseCategories = computed(() => {
+  const expenses = transactions.value.filter(tx => tx.type === 'expense')
+  const total = expenses.reduce((sum, tx) => sum + tx.amount, 0)
+  if (total === 0) return []
+
+  const map = new Map<string, number>()
+  for (const tx of expenses) {
+    map.set(tx.category, (map.get(tx.category) || 0) + tx.amount)
+  }
+
+  return Array.from(map.entries())
+    .map(([name, amount]) => ({
+      name,
+      amount,
+      percentage: Math.round((amount / total) * 100)
+    }))
+    .sort((a, b) => b.amount - a.amount)
+    .slice(0, 4)
 })
 
 const loadSideWidgets = async () => {

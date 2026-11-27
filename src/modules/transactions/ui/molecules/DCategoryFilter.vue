@@ -3,10 +3,10 @@
     <select
       v-model="selectedValue"
       :disabled="loading || categories.length === 0"
-      class="w-full appearance-none px-3 py-2 pr-10 rounded-lg border bg-white dark:bg-gray-800 border-gray-200 dark:border-gray-600 text-gray-700 dark:text-gray-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+      class="w-full h-11 appearance-none px-3.5 pr-10 rounded-xl border border-rule bg-pill text-ink text-sm font-medium focus:outline-none focus:border-accent focus:ring-2 focus:ring-accent/20 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
       @change="handleChange"
     >
-      <option value="">All Categories</option>
+      <option value="">{{ locale === 'id' ? 'Semua Kategori' : 'All Categories' }}</option>
       <option
         v-for="category in categories"
         :key="category.id"
@@ -16,10 +16,9 @@
       </option>
     </select>
 
-    <!-- Custom arrow icon -->
-    <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none">
+    <div class="absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-muted">
       <svg
-        class="w-4 h-4 text-gray-500 dark:text-gray-400"
+        class="w-4 h-4"
         fill="none"
         stroke="currentColor"
         viewBox="0 0 24 24"
@@ -28,7 +27,7 @@
           stroke-linecap="round"
           stroke-linejoin="round"
           stroke-width="2"
-          d="M19 9l-7 7-7 7"
+          d="M19 9l-7 7-7-7"
         />
       </svg>
     </div>
@@ -37,6 +36,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
+import { useLocale } from '~shared/composables/useLocale'
 
 interface Category {
   id: string
@@ -60,6 +60,7 @@ const emit = defineEmits<{
   'change': [value: string]
 }>()
 
+const { locale } = useLocale()
 const selectedValue = ref(props.modelValue || '')
 
 watch(() => props.modelValue, (newValue) => {

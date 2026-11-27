@@ -27,7 +27,7 @@ withDefaults(defineProps<Props>(), {
 
 <style scoped>
 .skeleton-loader {
-  @apply bg-gray-200 dark:bg-gray-700;
+  @apply bg-tray-hover;
   animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
 }
 

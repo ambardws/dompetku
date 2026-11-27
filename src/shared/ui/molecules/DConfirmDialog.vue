@@ -8,7 +8,7 @@
         class="fixed inset-0 z-modal flex items-center justify-center p-4"
         @click.self="handleBackdropClick"
       >
-        <div class="absolute inset-0 bg-ink/40 dark:bg-black/65" />
+        <div class="absolute inset-0 overlay-backdrop" />
 
         <div class="relative bg-pill rounded-3xl shadow-popover border border-rule w-full max-w-sm p-6 text-center space-y-5">
           <div
@@ -32,7 +32,7 @@
               type="button"
               :disabled="loading"
               @click="handleCancel"
-              class="flex-1 py-2.5 px-4 rounded-full bg-tray hover:bg-tray-hover text-ink-2 text-xs font-bold transition-colors active:scale-[0.98] disabled:opacity-50 focus-ring"
+              class="flex-1 h-10 px-4 rounded-full bg-tray hover:bg-tray-hover text-ink-2 text-sm font-semibold transition-colors active:scale-[0.98] disabled:opacity-50 focus-ring"
             >
               {{ cancelText }}
             </button>
@@ -41,7 +41,7 @@
               :disabled="loading"
               @click="handleConfirm"
               :class="[
-                'flex-1 py-2.5 px-4 rounded-full text-xs font-bold transition-all active:scale-[0.98] disabled:opacity-50 inline-flex items-center justify-center gap-2 focus-ring',
+                'flex-1 h-10 px-4 rounded-full text-sm font-semibold transition-all active:scale-[0.98] disabled:opacity-50 inline-flex items-center justify-center gap-2 focus-ring',
                 confirmButtonClass
               ]"
             >
@@ -104,13 +104,13 @@ const iconName = computed(() => {
 
 const iconBoxClass = computed(() => {
   if (props.variant === 'danger') return 'bg-expense/10 text-expense'
-  if (props.variant === 'warning') return 'bg-warning/12 text-warning'
-  return 'bg-accent/12 text-accent'
+  if (props.variant === 'warning') return 'bg-warning/15 text-warning'
+  return 'bg-accent/15 text-accent'
 })
 
 const confirmButtonClass = computed(() => {
-  if (props.variant === 'danger') return 'bg-expense hover:bg-expense-dark text-white'
-  if (props.variant === 'warning') return 'bg-warning hover:bg-warning-dark text-white'
+  if (props.variant === 'danger') return 'bg-expense hover:bg-expense-dark text-on-status'
+  if (props.variant === 'warning') return 'bg-warning hover:bg-warning-dark text-on-status'
   return 'bg-accent-strong hover:brightness-110 text-accent-fg'
 })
 

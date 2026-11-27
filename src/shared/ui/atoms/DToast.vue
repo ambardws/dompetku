@@ -20,10 +20,10 @@
       <button
         type="button"
         @click="close"
-        class="p-1 rounded-lg text-muted hover:text-ink hover:bg-tray transition-colors focus-ring shrink-0"
+        class="w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-ink hover:bg-tray transition-colors focus-ring shrink-0"
         aria-label="Close"
       >
-        <DIcon name="close" :size="14" />
+        <DIcon name="close" :size="16" />
       </button>
     </div>
   </Transition>
@@ -70,9 +70,9 @@ const variantBorderClass = computed(() => {
 })
 
 const iconContainerClass = computed(() => {
-  if (props.variant === 'success') return 'bg-accent/12 text-accent'
-  if (props.variant === 'error') return 'bg-expense/12 text-expense'
-  if (props.variant === 'warning') return 'bg-warning/12 text-warning'
+  if (props.variant === 'success') return 'bg-accent/15 text-accent'
+  if (props.variant === 'error') return 'bg-expense/15 text-expense'
+  if (props.variant === 'warning') return 'bg-warning/15 text-warning'
   return 'bg-tray text-ink-2'
 })
 

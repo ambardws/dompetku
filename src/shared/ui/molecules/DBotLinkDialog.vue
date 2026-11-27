@@ -5,21 +5,21 @@
         v-if="modelValue"
         role="dialog"
         aria-modal="true"
-        class="fixed inset-0 z-modal flex items-center justify-center p-4 bg-ink/40 dark:bg-black/65"
+        class="fixed inset-0 z-modal flex items-center justify-center p-4 overlay-backdrop"
         @click.self="close"
       >
         <div class="bg-pill rounded-3xl shadow-popover border border-rule max-w-md w-full p-6 space-y-4">
           <div class="flex items-center justify-between gap-3">
             <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-xl bg-accent/12 text-accent flex items-center justify-center">
-                <DIcon name="send" :size="18" weight="duotone" />
+              <div class="w-10 h-10 rounded-xl bg-accent/15 text-accent flex items-center justify-center">
+                <DIcon name="send" :size="20" weight="duotone" />
               </div>
               <h3 class="text-base font-bold text-ink">{{ t.bot.title }}</h3>
             </div>
             <button
               type="button"
               @click="close"
-              class="p-1.5 rounded-full bg-tray text-muted hover:text-ink transition-colors focus-ring"
+              class="icon-btn rounded-full bg-tray hover:bg-tray-hover text-muted hover:text-ink"
               :aria-label="t.common.close"
             >
               <DIcon name="close" :size="16" />
@@ -55,18 +55,18 @@
                 <input
                   :value="token"
                   readonly
-                  class="flex-1 px-3.5 py-2.5 text-xs border border-rule rounded-xl bg-tray text-ink font-mono font-semibold focus:outline-none focus:border-accent"
+                  class="flex-1 h-10 px-3.5 text-xs border border-rule rounded-xl bg-tray text-ink font-mono font-semibold focus:outline-none focus:border-accent"
                   @click="selectToken"
                 />
-                <DButton size="sm" @click="copyToken">
-                  <DIcon :name="copied ? 'check' : 'copy'" :size="14" />
+                <DButton size="md" @click="copyToken">
+                  <DIcon :name="copied ? 'check' : 'copy'" :size="16" />
                   <span>{{ copied ? t.common.copied : t.common.copy }}</span>
                 </DButton>
               </div>
             </div>
 
             <div v-if="timeRemaining" class="flex items-center justify-center gap-1.5 text-xs text-muted tabular-nums">
-              <DIcon name="clock" :size="14" />
+              <DIcon name="clock" :size="16" />
               <span>{{ t.bot.expiresIn }} {{ timeRemaining }}</span>
             </div>
 
@@ -74,10 +74,10 @@
               href="https://t.me/DompetkuBot"
               target="_blank"
               rel="noopener noreferrer"
-              class="btn btn-primary w-full text-xs"
+              class="btn btn-primary w-full"
             >
               <span>{{ t.bot.openTelegram }}</span>
-              <DIcon name="arrow-up-right" :size="14" />
+              <DIcon name="arrow-up-right" :size="16" />
             </a>
           </div>
 

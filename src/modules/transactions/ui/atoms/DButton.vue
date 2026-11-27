@@ -48,14 +48,14 @@ const buttonClasses = computed(() => {
     secondary: 'bg-tray text-ink hover:bg-tray-hover',
     outline: 'border border-rule bg-pill text-ink hover:border-accent hover:text-accent',
     ghost: 'text-ink-2 hover:bg-tray hover:text-ink',
-    danger: 'bg-expense text-white hover:bg-expense-dark shadow-sm',
+    danger: 'bg-expense text-on-status hover:bg-expense-dark shadow-sm',
     'danger-ghost': 'text-expense hover:bg-expense/10'
   }
 
   const sizes: Record<NonNullable<Props['size']>, string> = {
-    sm: 'px-3.5 py-1.5 text-xs',
-    md: 'px-5 py-2.5 text-sm',
-    lg: 'px-6 py-3 text-sm'
+    sm: 'h-9 px-3.5 text-xs',
+    md: 'h-10 px-5 text-sm',
+    lg: 'h-11 px-6 text-sm'
   }
 
   const width = props.fullWidth ? 'w-full' : ''

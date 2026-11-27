@@ -1,8 +1,8 @@
 <template>
   <div class="w-full">
-    <label v-if="label" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+    <label v-if="label" class="form-label">
       {{ label }}
-      <span v-if="required" class="text-red-500">*</span>
+      <span v-if="required" class="text-expense">*</span>
     </label>
 
     <!-- Input Button -->
@@ -10,27 +10,29 @@
       type="button"
       :disabled="disabled"
       :class="inputClasses"
-      class="w-full rounded-xl border px-4 py-3 transition-all duration-300 focus:outline-none text-left flex items-center justify-between"
+      class="w-full h-11 rounded-xl border px-3.5 transition-colors duration-200 focus:outline-none focus:ring-2 text-left flex items-center justify-between"
       @click="openModal"
     >
-      <span :class="displayValue ? 'text-gray-900 dark:text-white' : 'text-gray-400 dark:text-gray-500'">
+      <span :class="displayValue ? 'text-ink text-sm font-medium tabular-nums' : 'text-muted text-sm'">
         {{ displayText }}
       </span>
 
-      <!-- Right Icon -->
       <div class="flex items-center">
         <button
           v-if="modelValue && !disabled"
           type="button"
-          class="flex items-center justify-center w-7 h-7 rounded-lg text-gray-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition-all duration-200"
+          class="flex items-center justify-center w-7 h-7 rounded-lg text-muted hover:text-expense hover:bg-expense/10 transition-colors"
           @click.stop="clearDate"
         >
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          <DIcon name="close" :size="16" />
         </button>
 
-        <div v-else class="flex items-center justify-center w-7 h-7 rounded-lg transition-all duration-300 ml-auto"
-             :class="isOpen ? 'bg-primary-500 text-white' : 'bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400'">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+        <div
+          v-else
+          class="flex items-center justify-center w-7 h-7 rounded-lg transition-colors ml-auto"
+          :class="isOpen ? 'bg-accent-strong text-accent-fg' : 'bg-tray text-muted'"
+        >
+          <DIcon name="calendar" :size="16" />
         </div>
       </div>
     </button>
@@ -39,116 +41,108 @@
     <Teleport to="body">
       <div
         v-show="isOpen"
-        class="fixed inset-0 z-50 flex items-end sm:items-center justify-center"
+        class="fixed inset-0 z-modal flex items-end sm:items-center justify-center"
         @click="closeModal"
       >
-        <!-- Backdrop with fade animation -->
         <Transition
-          enter-active-class="transition-opacity duration-300 ease-out"
+          enter-active-class="transition-opacity duration-200 ease-out"
           enter-from-class="opacity-0"
           enter-to-class="opacity-100"
-          leave-active-class="transition-opacity duration-200 ease-in"
+          leave-active-class="transition-opacity duration-150 ease-in"
           leave-from-class="opacity-100"
           leave-to-class="opacity-0"
         >
-          <div v-show="isOpen" class="absolute inset-0 bg-black/50 backdrop-blur-sm"></div>
+          <div v-show="isOpen" class="absolute inset-0 overlay-backdrop"></div>
         </Transition>
 
-        <!-- Modal Content with Slide Up Animation -->
         <Transition
-          enter-active-class="transition-all duration-300 ease-out"
-          enter-from-class="translate-y-full opacity-0"
+          enter-active-class="transition-all duration-200 ease-out"
+          enter-from-class="translate-y-6 opacity-0"
           enter-to-class="translate-y-0 opacity-100"
-          leave-active-class="transition-all duration-200 ease-in"
+          leave-active-class="transition-all duration-150 ease-in"
           leave-from-class="translate-y-0 opacity-100"
-          leave-to-class="translate-y-full opacity-0"
+          leave-to-class="translate-y-6 opacity-0"
         >
           <div
             v-show="isOpen"
-            class="relative bg-white dark:bg-gray-800 w-full sm:w-auto sm:min-w-[320px] rounded-t-3xl sm:rounded-2xl shadow-2xl max-h-[85vh] overflow-hidden"
+            class="relative bg-pill border border-rule w-full sm:w-auto sm:min-w-[332px] rounded-t-3xl sm:rounded-3xl shadow-popover max-h-[85vh] overflow-hidden"
             @click.stop
           >
             <!-- Handle Bar (Mobile) -->
             <div class="flex justify-center pt-3 pb-1 sm:hidden">
-              <div class="w-12 h-1.5 bg-gray-300 dark:bg-gray-600 rounded-full"></div>
+              <div class="w-10 h-1 bg-rule rounded-full"></div>
             </div>
 
             <!-- Header -->
-            <div class="px-4 py-3 sm:px-5 sm:py-4 border-b border-gray-200 dark:border-gray-700">
+            <div class="px-4 py-3 sm:px-5 sm:py-4 border-b border-rule">
               <div class="flex items-center justify-between">
                 <button
                   type="button"
-                  class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-400 transition-colors"
+                  class="icon-btn hover:bg-tray text-ink-2"
                   @click="previousMonth"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                  <DIcon name="back" :size="16" />
                 </button>
-
-                <div class="text-center">
-                  <button
-                    type="button"
-                    class="text-lg font-bold text-gray-900 dark:text-white hover:bg-gray-100 dark:hover:bg-gray-700 px-4 py-2 rounded-lg transition-colors"
-                    @click="goToToday"
-                  >
-                    {{ currentMonth }} {{ currentYear }}
-                  </button>
-                </div>
 
                 <button
                   type="button"
-                  class="p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 text-gray-600 dark:text-gray-400 transition-colors"
+                  class="text-base font-bold text-ink hover:bg-tray px-3 py-1.5 rounded-xl transition-colors tabular-nums"
+                  @click="goToToday"
+                >
+                  {{ currentMonth }} {{ currentYear }}
+                </button>
+
+                <button
+                  type="button"
+                  class="icon-btn hover:bg-tray text-ink-2"
                   @click="nextMonth"
                 >
-                  <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                  <DIcon name="chevron-right" :size="16" />
                 </button>
               </div>
             </div>
 
             <!-- Weekday Headers -->
-            <div class="grid grid-cols-7 gap-0.5 px-2 py-2 bg-gray-50 dark:bg-gray-900/30">
+            <div class="grid grid-cols-7 gap-0.5 px-3 py-2 bg-tray/70">
               <div
                 v-for="day in weekdayNames"
                 :key="day"
-                class="text-xs font-semibold text-center text-gray-500 dark:text-gray-400 py-1.5"
+                class="text-xs font-semibold text-center text-muted py-1"
               >
                 {{ day }}
               </div>
             </div>
 
-            <!-- Calendar Days (Fixed Height - 6 rows = 42 cells) -->
-            <div class="px-2 py-3">
-              <div class="grid grid-cols-7 gap-0.5">
-                <!-- Empty cells for first week padding -->
+            <!-- Calendar Days -->
+            <div class="px-3 py-3">
+              <div class="grid grid-cols-7 gap-1">
                 <div
                   v-for="n in firstDayOfWeek"
                   :key="'empty-' + n"
                   class="aspect-square"
                 ></div>
 
-                <!-- Day cells -->
                 <button
                   v-for="date in daysInMonth.days"
                   :key="date.day"
                   type="button"
                   :class="[
-                    'aspect-square rounded-lg text-sm font-medium transition-all duration-150 relative flex items-center justify-center',
-                    date.isToday && !date.isSelected
-                      ? 'bg-primary-50 dark:bg-primary-900/20 text-primary-700 dark:text-primary-300 font-semibold'
-                      : 'hover:bg-gray-100 dark:hover:bg-gray-700',
+                    'aspect-square rounded-xl text-sm font-medium tabular-nums transition-colors relative flex items-center justify-center',
                     date.isSelected
-                      ? 'bg-primary-500 text-white shadow-md'
-                      : 'text-gray-700 dark:text-gray-300'
+                      ? 'bg-accent-strong text-accent-fg font-semibold shadow-sm'
+                      : date.isToday
+                        ? 'bg-accent/15 text-accent font-semibold'
+                        : 'text-ink hover:bg-tray'
                   ]"
                   @click="selectDate(date)"
                 >
                   <span class="relative z-10">{{ date.day }}</span>
                   <span
                     v-if="date.isToday && !date.isSelected"
-                    class="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-primary-500"
+                    class="absolute bottom-1 left-1/2 -translate-x-1/2 w-1 h-1 rounded-full bg-accent"
                   ></span>
                 </button>
 
-                <!-- Empty cells for padding to always show 6 rows (42 total cells) -->
                 <div
                   v-for="n in (42 - firstDayOfWeek - daysInMonth.totalDays)"
                   :key="'pad-' + n"
@@ -158,20 +152,20 @@
             </div>
 
             <!-- Footer -->
-            <div class="px-3 py-3 border-t border-gray-200 dark:border-gray-700 flex gap-2">
+            <div class="px-4 py-3 border-t border-rule flex gap-2">
               <button
                 type="button"
-                class="flex-1 px-4 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 rounded-xl transition-colors"
+                class="btn btn-secondary flex-1"
                 @click="goToToday"
               >
-                Today
+                {{ locale === 'id' ? 'Hari ini' : 'Today' }}
               </button>
               <button
                 type="button"
-                class="flex-1 px-4 py-2.5 text-sm font-semibold text-white bg-primary-500 hover:bg-primary-600 rounded-xl transition-colors shadow-md"
+                class="btn btn-primary flex-1"
                 @click="closeModal"
               >
-                Close
+                {{ locale === 'id' ? 'Tutup' : 'Close' }}
               </button>
             </div>
           </div>
@@ -180,22 +174,26 @@
     </Teleport>
 
     <!-- Error Message -->
-    <p v-if="error" class="mt-2 text-sm text-red-500 dark:text-red-400 flex items-center gap-1.5">
-      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>{{ error }}
+    <p v-if="error" class="mt-1.5 text-xs font-medium text-expense flex items-center gap-1.5">
+      <DIcon name="warning" :size="16" />
+      {{ error }}
     </p>
 
     <!-- Hint Message -->
-    <p v-else-if="hint" class="mt-2 text-sm text-gray-500 dark:text-gray-400 flex items-center gap-1.5">
-      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>{{ hint }}
+    <p v-else-if="hint" class="mt-1.5 text-xs text-muted flex items-center gap-1.5">
+      <DIcon name="info" :size="16" />
+      {{ hint }}
     </p>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
+import DIcon from '../atoms/DIcon.vue'
+import { useLocale } from '~shared/composables/useLocale'
 
 interface Props {
-  modelValue?: string // YYYY-MM-DD format
+  modelValue?: string
   label?: string
   placeholder?: string
   disabled?: boolean
@@ -214,18 +212,23 @@ const emit = defineEmits<{
   'update:modelValue': [value: string | undefined]
 }>()
 
+const { locale } = useLocale()
 const isOpen = ref(false)
 const viewDate = ref(new Date())
 
-// Month names in English
-const monthNames = [
-  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-]
+const monthNames = computed(() =>
+  locale.value === 'id'
+    ? ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des']
+    : ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+)
 
-const weekdayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const weekdayNames = computed(() =>
+  locale.value === 'id'
+    ? ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab']
+    : ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+)
 
-const currentMonth = computed(() => monthNames[viewDate.value.getMonth()])
+const currentMonth = computed(() => monthNames.value[viewDate.value.getMonth()])
 const currentYear = computed(() => viewDate.value.getFullYear())
 
 const displayValue = computed(() => props.modelValue)
@@ -235,7 +238,7 @@ const displayText = computed(() => {
 
   const date = new Date(props.modelValue)
   const day = date.getDate()
-  const month = monthNames[date.getMonth()]
+  const month = monthNames.value[date.getMonth()]
   const year = date.getFullYear()
 
   return `${day} ${month} ${year}`
@@ -245,23 +248,17 @@ const inputClasses = computed(() => {
   const classes = []
 
   if (props.error) {
-    classes.push('border-red-300 dark:border-red-600')
+    classes.push('border-expense focus:ring-expense/20')
   } else if (isOpen.value) {
-    classes.push('border-primary-500 dark:border-primary-400')
+    classes.push('border-accent ring-2 ring-accent/20')
   } else {
-    classes.push('border-gray-300 dark:border-gray-600')
+    classes.push('border-rule focus:ring-accent/20')
   }
 
   if (props.disabled) {
-    classes.push('cursor-not-allowed opacity-60')
+    classes.push('cursor-not-allowed opacity-60 bg-tray')
   } else {
-    classes.push('hover:border-primary-300 dark:hover:border-primary-500')
-  }
-
-  if (!props.disabled) {
-    classes.push('bg-white dark:bg-gray-700')
-  } else {
-    classes.push('bg-gray-100 dark:bg-gray-800')
+    classes.push('hover:border-muted/60 bg-pill')
   }
 
   return classes.join(' ')
@@ -292,7 +289,7 @@ const daysInMonth = computed(() => {
 
       return {
         day: i + 1,
-        date: date,
+        date,
         isToday: date.getTime() === today.getTime(),
         isSelected: selectedDate ? date.getTime() === selectedDate.getTime() : false,
         isOtherMonth: false

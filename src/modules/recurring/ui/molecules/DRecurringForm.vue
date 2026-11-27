@@ -1,18 +1,18 @@
 <template>
-  <form @submit.prevent="handleSubmit" class="space-y-4">
+  <form class="space-y-4" @submit.prevent="handleSubmit">
     <!-- Type Selection -->
-    <div class="grid grid-cols-2 gap-1 p-0.5 bg-slate-100 dark:bg-slate-700 rounded-xl w-full">
+    <div class="grid grid-cols-2 gap-1 p-1 bg-tray rounded-xl w-full">
       <button
         v-for="type in transactionTypes"
         :key="type.value"
         type="button"
         :class="[
-          'relative py-2.5 px-3 rounded-lg text-sm font-medium transition-all duration-200 w-full',
+          'relative h-10 px-3 rounded-lg text-sm font-semibold transition-all duration-200 w-full focus-ring',
           form.type === type.value
             ? type.value === 'income'
-              ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm'
-              : 'bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-sm'
-            : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+              ? 'bg-pill text-income shadow-pill'
+              : 'bg-pill text-expense shadow-pill'
+            : 'bg-transparent text-muted hover:text-ink'
         ]"
         @click="form.type = type.value"
       >
@@ -22,31 +22,48 @@
 
     <!-- Amount -->
     <div>
-      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Amount</label>
-      <DInputAmount v-model="form.amount" placeholder="0" :quick-amounts="[10000, 25000, 50000, 100000]" class="w-full" />
-      <p v-if="errors.amount" class="mt-1.5 text-xs text-red-600 dark:text-red-400">{{ errors.amount }}</p>
+      <label class="form-label">
+        {{ locale === 'id' ? 'Nominal' : 'Amount' }}
+      </label>
+      <DInputAmount
+        v-model="form.amount"
+        placeholder="0"
+        :quick-amounts="[10000, 25000, 50000, 100000]"
+        class="w-full"
+      />
+      <p v-if="errors.amount" class="mt-1.5 text-xs text-expense">{{ errors.amount }}</p>
     </div>
 
     <!-- Category -->
     <div>
-      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Category</label>
-      <DCategorySelector v-model="form.categoryId" :categories="filteredCategories" placeholder="Select category" class="w-full" />
-      <p v-if="errors.category" class="mt-1.5 text-xs text-red-600 dark:text-red-400">{{ errors.category }}</p>
+      <label class="form-label">
+        {{ locale === 'id' ? 'Kategori' : 'Category' }}
+      </label>
+      <DCategorySelector
+        v-model="form.categoryId"
+        :categories="filteredCategories"
+        :loading="loadingCategories"
+        :placeholder="locale === 'id' ? 'Pilih kategori' : 'Select category'"
+        class="w-full"
+      />
+      <p v-if="errors.category" class="mt-1.5 text-xs text-expense">{{ errors.category }}</p>
     </div>
 
     <!-- Frequency -->
     <div>
-      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Frequency</label>
-      <div class="grid grid-cols-3 gap-2">
+      <label class="form-label">
+        {{ locale === 'id' ? 'Frekuensi' : 'Frequency' }}
+      </label>
+      <div class="grid grid-cols-3 gap-1.5 p-1 bg-tray rounded-xl">
         <button
           v-for="freq in frequencies"
           :key="freq.value"
           type="button"
           :class="[
-            'py-2 px-3 rounded-lg text-sm font-medium transition-all duration-200',
+            'h-9 px-3 rounded-lg text-xs font-semibold transition-all focus-ring',
             form.frequency === freq.value
-              ? 'bg-primary-600 dark:bg-primary-500 text-white shadow-sm'
-              : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
+              ? 'bg-accent-strong text-accent-fg shadow-sm'
+              : 'text-ink-2 hover:text-ink'
           ]"
           @click="form.frequency = freq.value"
         >
@@ -57,37 +74,46 @@
 
     <!-- Start Date -->
     <div>
-      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Start Date</label>
+      <label class="form-label">
+        {{ locale === 'id' ? 'Tanggal Mulai' : 'Start Date' }}
+      </label>
       <DDatePicker v-model="form.startDate" />
     </div>
 
     <!-- Note -->
     <div>
-      <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Note (Optional)</label>
+      <label class="form-label">
+        {{ locale === 'id' ? 'Catatan (Opsional)' : 'Note (Optional)' }}
+      </label>
       <input
         v-model="form.note"
         type="text"
-        placeholder="Add a note..."
-        class="w-full px-4 py-3 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-xl focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 outline-none transition-all text-gray-900 dark:text-white"
+        :placeholder="locale === 'id' ? 'Tambah catatan...' : 'Add a note...'"
+        class="input-field h-11"
       />
     </div>
 
     <!-- Submit -->
-    <DButton type="submit" :loading="loading" class="w-full">
-      {{ existingRecurring ? 'Update Recurring' : 'Create Recurring' }}
+    <DButton type="submit" size="lg" :loading="loading" full-width>
+      {{
+        existingRecurring
+          ? (locale === 'id' ? 'Perbarui Transaksi Rutin' : 'Update Recurring')
+          : (locale === 'id' ? 'Buat Transaksi Rutin' : 'Create Recurring')
+      }}
     </DButton>
   </form>
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted } from 'vue'
 import type { RecurringTransaction, RecurringFrequency } from '~modules/recurring/domain/entities/RecurringTransaction'
 import DInputAmount from '~modules/transactions/ui/molecules/DInputAmount.vue'
 import DButton from '~modules/transactions/ui/atoms/DButton.vue'
 import DDatePicker from '~modules/transactions/ui/molecules/DDatePicker.vue'
 import DCategorySelector from '~modules/categories/ui/molecules/DCategorySelector.vue'
 import { useAuth } from '~shared/composables/useAuth'
-import { useCategoryRepository } from '~shared/composables/useCategoryRepository'
+import { useRepositories } from '~shared/composables/useRepositories'
+import { useLocale } from '~shared/composables/useLocale'
 import { GetCategoriesUseCase } from '~modules/categories/application/use-cases/GetCategoriesUseCase'
 import type { Category } from '~modules/categories/domain/entities/Category'
 
@@ -100,19 +126,21 @@ const props = withDefaults(defineProps<Props>(), { loading: false })
 const emit = defineEmits<{ submit: [data: Partial<RecurringTransaction>]; delete: [] }>()
 
 const { user } = useAuth()
-const categoryRepository = useCategoryRepository()
+const { locale } = useLocale()
+const { categories: categoryRepository } = useRepositories()
 const categories = ref<Category[]>([])
+const loadingCategories = ref(false)
 
-const transactionTypes = [
-  { value: 'income' as const, label: 'Income' },
-  { value: 'expense' as const, label: 'Expense' }
-]
+const transactionTypes = computed(() => [
+  { value: 'income' as const, label: locale.value === 'id' ? 'Pemasukan' : 'Income' },
+  { value: 'expense' as const, label: locale.value === 'id' ? 'Pengeluaran' : 'Expense' }
+])
 
-const frequencies = [
-  { value: 'daily' as RecurringFrequency, label: 'Daily' },
-  { value: 'weekly' as RecurringFrequency, label: 'Weekly' },
-  { value: 'monthly' as RecurringFrequency, label: 'Monthly' }
-]
+const frequencies = computed(() => [
+  { value: 'daily' as RecurringFrequency, label: locale.value === 'id' ? 'Harian' : 'Daily' },
+  { value: 'weekly' as RecurringFrequency, label: locale.value === 'id' ? 'Mingguan' : 'Weekly' },
+  { value: 'monthly' as RecurringFrequency, label: locale.value === 'id' ? 'Bulanan' : 'Monthly' }
+])
 
 const form = reactive({
   type: (props.recurring?.type || 'expense') as 'income' | 'expense',
@@ -120,20 +148,26 @@ const form = reactive({
   categoryId: props.recurring?.categoryId || '',
   category: props.recurring?.category || '',
   frequency: (props.recurring?.frequency || 'monthly') as RecurringFrequency,
-  startDate: props.recurring?.startDate ? new Date(props.recurring.startDate).toISOString().split('T')[0] : new Date().toISOString().split('T')[0],
+  startDate: props.recurring?.startDate
+    ? new Date(props.recurring.startDate).toISOString().split('T')[0]
+    : new Date().toISOString().split('T')[0],
   note: props.recurring?.note || ''
 })
 
 const errors = reactive({ amount: '', category: '' })
-
 const existingRecurring = computed(() => !!props.recurring)
-
 const filteredCategories = computed(() => categories.value.filter(c => c.type === form.type))
 
 const validate = () => {
   errors.amount = errors.category = ''
-  if (!form.amount || form.amount <= 0) { errors.amount = 'Amount must be greater than 0'; return false }
-  if (!form.categoryId) { errors.category = 'Category is required'; return false }
+  if (!form.amount || form.amount <= 0) {
+    errors.amount = locale.value === 'id' ? 'Nominal harus lebih dari 0' : 'Amount must be greater than 0'
+    return false
+  }
+  if (!form.categoryId) {
+    errors.category = locale.value === 'id' ? 'Kategori wajib dipilih' : 'Category is required'
+    return false
+  }
   return true
 }
 
@@ -146,15 +180,37 @@ const handleSubmit = () => {
     category: selectedCategory?.name || form.category,
     categoryId: form.categoryId || undefined,
     frequency: form.frequency,
-    startDate: new Date(form.startDate),
+    startDate: new Date(form.startDate || Date.now()),
     note: form.note || undefined
   })
 }
 
-// Load categories on mount
-onMounted(async () => {
-  if (!user.value?.id) return
-  const getCategoriesUseCase = new GetCategoriesUseCase(categoryRepository)
-  categories.value = await getCategoriesUseCase.execute({ userId: user.value.id })
+const loadCategories = async (userId?: string) => {
+  if (!userId || loadingCategories.value) return
+  loadingCategories.value = true
+  try {
+    const getCategoriesUseCase = new GetCategoriesUseCase(categoryRepository)
+    categories.value = await getCategoriesUseCase.execute({ userId })
+  } catch (error) {
+    console.error('[DRecurringForm] Failed to load categories:', error)
+  } finally {
+    loadingCategories.value = false
+  }
+}
+
+watch(() => form.type, () => {
+  if (form.categoryId && !filteredCategories.value.some((cat) => cat.id === form.categoryId)) {
+    form.categoryId = ''
+  }
+})
+
+watch(() => user.value?.id, (userId) => {
+  if (userId && categories.value.length === 0) {
+    loadCategories(userId)
+  }
+})
+
+onMounted(() => {
+  loadCategories(user.value?.id)
 })
 </script>

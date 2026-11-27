@@ -2,7 +2,7 @@
  * CreateBillReminderUseCase
  * Business logic for creating bill reminders
  */
-import { nanoid } from 'nanoid'
+import { generateUuid } from '../../../../shared/utils/uuid'
 import type { BillReminderRepository } from '../../domain/repositories/BillReminderRepository'
 import type { BillReminder, CreateBillReminderInput } from '../../domain/entities/BillReminder'
 
@@ -15,7 +15,7 @@ export class CreateBillReminderUseCase {
 
     // Create bill reminder
     const reminder: BillReminder = {
-      id: nanoid(),
+      id: generateUuid(),
       userId: input.userId,
       title: input.title,
       amount: input.amount,

@@ -31,7 +31,7 @@
 
     <!-- Progress -->
     <div class="space-y-1.5">
-      <div class="w-full bg-tray rounded-full h-2.5 overflow-hidden">
+      <div class="w-full bg-rule/60 rounded-full h-2.5 overflow-hidden">
         <div
           class="h-full rounded-full transition-all duration-500 ease-out"
           :class="progressBarClass"
@@ -62,7 +62,7 @@
       class="px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2"
       :class="statusMessageClass"
     >
-      <DIcon name="warning" :size="14" weight="fill" />
+      <DIcon name="warning" :size="16" weight="fill" />
       <span>
         {{ budgetStatus.status === 'warning' ? t.budgets.warningHint : t.budgets.exceededHint }}
       </span>
@@ -71,7 +71,7 @@
     <!-- Actions -->
     <div class="flex gap-2 pt-2 border-t border-rule">
       <DButton size="sm" variant="secondary" class="flex-1" @click="$emit('edit')">
-        <DIcon name="edit" :size="14" />
+        <DIcon name="edit" :size="16" />
         <span>{{ t.common.edit }}</span>
       </DButton>
       <DButton
@@ -81,7 +81,7 @@
         :aria-label="`${t.common.delete} ${category.name}`"
         @click="handleDelete"
       >
-        <DIcon name="trash" :size="15" />
+        <DIcon name="trash" :size="16" />
       </DButton>
     </div>
   </div>
@@ -124,9 +124,9 @@ async function handleDelete() {
 }
 
 const statusBadgeClasses = computed(() => {
-  if (props.budgetStatus.status === 'exceeded') return 'bg-expense/12 text-expense'
-  if (props.budgetStatus.status === 'warning') return 'bg-warning/12 text-warning'
-  return 'bg-accent/12 text-accent'
+  if (props.budgetStatus.status === 'exceeded') return 'bg-expense/15 text-expense'
+  if (props.budgetStatus.status === 'warning') return 'bg-warning/15 text-warning'
+  return 'bg-accent/15 text-accent'
 })
 
 const progressBarClass = computed(() => {

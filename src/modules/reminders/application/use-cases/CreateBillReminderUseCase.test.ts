@@ -128,7 +128,7 @@ describe('CreateBillReminderUseCase', () => {
       })
 
       expect(result).toBeDefined()
-      expect(result.id).toBeDefined()
+      expect(result.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
       expect(result.userId).toBe('user-1')
       expect(result.title).toBe('Listrik PLN')
       expect(result.amount).toBe(500000)

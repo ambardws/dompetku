@@ -45,7 +45,7 @@ describe('CreateRecurringTransactionUseCase', () => {
         frequency: 'monthly',
         isActive: true
       })
-      expect(result.id).toBeDefined()
+      expect(result.id).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i)
       expect(result.nextDate).toEqual(validInput.startDate)
       expect(mockRepository.add).toHaveBeenCalledWith(result)
     })

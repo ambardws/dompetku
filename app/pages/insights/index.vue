@@ -13,7 +13,7 @@
           :key="period.value"
           type="button"
           @click="selectedPeriod = period.value"
-          class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors focus-ring whitespace-nowrap"
+          class="h-9 px-3.5 rounded-full text-xs font-semibold transition-colors focus-ring whitespace-nowrap"
           :class="selectedPeriod === period.value
             ? 'bg-accent-strong text-accent-fg shadow-sm'
             : 'text-ink-2 hover:text-ink'"
@@ -30,8 +30,8 @@
       </div>
 
       <div v-else-if="insights.length === 0" class="surface-pill py-12 px-6 text-center space-y-2.5">
-        <div class="w-11 h-11 mx-auto rounded-2xl bg-tray text-muted flex items-center justify-center">
-          <DIcon name="trend" :size="20" />
+        <div class="empty-icon-box">
+          <DIcon name="trend" :size="24" />
         </div>
         <h2 class="text-sm font-bold text-ink">{{ t.insights.emptyTitle }}</h2>
         <p class="text-xs text-muted">{{ t.insights.emptyDesc }}</p>

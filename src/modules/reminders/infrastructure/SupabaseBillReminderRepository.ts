@@ -4,6 +4,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { BillReminderRepository } from '../domain/repositories/BillReminderRepository'
 import type { BillReminder } from '../domain/entities/BillReminder'
+import { isUuid } from '../../../shared/utils/uuid'
 
 export class SupabaseBillReminderRepository implements BillReminderRepository {
   constructor(private supabase: SupabaseClient) {}
@@ -23,8 +24,8 @@ export class SupabaseBillReminderRepository implements BillReminderRepository {
       updated_at: reminder.updatedAt.toISOString()
     }
 
-    // Only include id if it's a valid UUID (not empty string)
-    if (reminder.id && reminder.id.trim() !== '') {
+    // Only include id if it's a valid UUID (otherwise let Postgres gen_random_uuid())
+    if (isUuid(reminder.id)) {
       insertData.id = reminder.id
     }
 

@@ -26,7 +26,7 @@
     </div>
 
     <p v-if="error" class="mt-1.5 text-xs font-medium text-expense flex items-center gap-1.5">
-      <DIcon name="warning" :size="14" weight="fill" />
+      <DIcon name="warning" :size="16" weight="fill" />
       <span>{{ error }}</span>
     </p>
 
@@ -68,7 +68,7 @@ const inputId = useId()
 
 const inputClasses = computed(() => {
   const base =
-    'w-full rounded-xl border px-4 py-2.5 text-sm transition-colors duration-200 focus:outline-none focus:ring-2 text-ink placeholder:text-muted'
+    'w-full h-11 rounded-xl border px-3.5 text-sm transition-colors duration-200 focus:outline-none focus:ring-2 text-ink placeholder:text-muted'
 
   const state = props.error
     ? 'border-expense/60 focus:border-expense focus:ring-expense/20'

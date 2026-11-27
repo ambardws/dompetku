@@ -1,43 +1,43 @@
 <template>
-  <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6">
-    <div class="flex items-center gap-2 mb-4">
-      <div class="w-8 h-8 bg-emerald-100 dark:bg-emerald-900/30 rounded-lg flex items-center justify-center">
-        <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <div class="bg-pill rounded-2xl border border-rule/80 p-5">
+    <div class="flex items-center gap-2.5 mb-4">
+      <div class="w-8 h-8 bg-income/15 text-income rounded-xl flex items-center justify-center">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
         </svg>
       </div>
-      <h3 class="text-lg font-semibold text-gray-900 dark:text-white">
-        Receipt Successfully Scanned
+      <h3 class="text-base font-bold text-ink">
+        {{ locale === 'id' ? 'Struk Berhasil Dipindai' : 'Receipt Successfully Scanned' }}
       </h3>
     </div>
 
     <div class="space-y-4">
       <!-- Merchant Name -->
       <div>
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-          Store / Merchant
+        <label class="form-label">
+          {{ locale === 'id' ? 'Toko / Merchant' : 'Store / Merchant' }}
         </label>
         <input
           v-model="formData.merchant"
           type="text"
-          class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-          placeholder="Example: Indomaret"
+          class="input-field h-11"
+          :placeholder="locale === 'id' ? 'Contoh: Indomaret' : 'Example: Indomaret'"
         />
       </div>
 
       <!-- Total Amount -->
       <div>
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-          Total Expense
+        <label class="form-label">
+          {{ locale === 'id' ? 'Total Pengeluaran' : 'Total Expense' }}
         </label>
         <div class="relative">
-          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-500 dark:text-gray-400">
+          <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted font-mono text-sm">
             Rp
           </span>
           <input
             v-model="formData.total"
             type="number"
-            class="w-full pl-10 pr-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            class="input-field h-11 pl-11 font-mono tabular-nums"
             placeholder="0"
           />
         </div>
@@ -45,24 +45,24 @@
 
       <!-- Date -->
       <div>
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-          Date
+        <label class="form-label">
+          {{ locale === 'id' ? 'Tanggal' : 'Date' }}
         </label>
         <input
           v-model="formData.date"
           type="date"
-          class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          class="input-field h-11"
         />
       </div>
 
       <!-- Category -->
       <div>
-        <label class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-          Category
+        <label class="form-label">
+          {{ locale === 'id' ? 'Kategori' : 'Category' }}
         </label>
         <select
           v-model="formData.category"
-          class="w-full px-3 py-2 bg-white dark:bg-gray-700 border border-gray-300 dark:border-gray-600 rounded-lg text-gray-900 dark:text-white focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          class="input-field h-11"
         >
           <option value="groceries">Groceries</option>
           <option value="food">Food & Beverage</option>
@@ -78,14 +78,15 @@
       <!-- Items (Collapsible) -->
       <div v-if="formData.items && formData.items.length > 0">
         <button
+          type="button"
+          class="flex items-center justify-between w-full text-left py-1"
           @click="showItems = !showItems"
-          class="flex items-center justify-between w-full text-left"
         >
-          <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
-            Detail Item ({{ formData.items.length }})
+          <span class="text-sm font-medium text-ink-2">
+            {{ locale === 'id' ? 'Detail Item' : 'Item Details' }} ({{ formData.items.length }})
           </span>
           <svg
-            class="w-4 h-4 text-gray-500 transition-transform"
+            class="w-4 h-4 text-muted transition-transform"
             :class="{ 'rotate-180': showItems }"
             fill="none"
             stroke="currentColor"
@@ -95,23 +96,23 @@
           </svg>
         </button>
 
-        <div v-if="showItems" class="mt-3 space-y-2">
+        <div v-if="showItems" class="mt-2.5 space-y-2">
           <div
             v-for="(item, index) in formData.items"
             :key="index"
-            class="p-3 bg-gray-50 dark:bg-gray-700/50 rounded-lg"
+            class="p-3 bg-tray rounded-xl"
           >
-            <div class="flex items-start justify-between">
-              <div class="flex-1">
-                <p class="text-sm font-medium text-gray-900 dark:text-white">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex-1 min-w-0">
+                <p class="text-sm font-medium text-ink truncate">
                   {{ item.name }}
                 </p>
-                <p class="text-xs text-gray-500 dark:text-gray-400">
-                  {{ item.quantity }} x Rp {{ item.unitPrice.toLocaleString('id-ID') }}
+                <p class="text-xs text-muted font-mono tabular-nums">
+                  {{ item.quantity }} × {{ formatMoney(item.unitPrice) }}
                 </p>
               </div>
-              <p class="text-sm font-semibold text-gray-900 dark:text-white">
-                Rp {{ item.total.toLocaleString('id-ID') }}
+              <p class="text-sm font-mono font-semibold tabular-nums text-ink shrink-0">
+                {{ formatMoney(item.total) }}
               </p>
             </div>
           </div>
@@ -119,18 +120,20 @@
       </div>
 
       <!-- Action Buttons -->
-      <div class="flex gap-3 pt-4 border-t border-gray-200 dark:border-gray-700">
+      <div class="flex gap-2.5 pt-4 border-t border-rule">
         <button
+          type="button"
+          class="btn btn-secondary flex-1"
           @click="$emit('cancel')"
-          class="flex-1 px-4 py-2 bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 text-gray-700 dark:text-gray-300 rounded-lg transition-colors font-medium"
         >
-          Ulang / Scan Ulang
+          {{ locale === 'id' ? 'Scan Ulang' : 'Rescan' }}
         </button>
         <button
+          type="button"
+          class="btn btn-primary flex-1"
           @click="handleConfirm"
-          class="flex-1 px-4 py-2 bg-emerald-600 hover:bg-emerald-700 dark:bg-emerald-500 dark:hover:bg-emerald-600 text-white rounded-lg transition-colors font-medium"
         >
-          Gunakan Data Ini
+          {{ locale === 'id' ? 'Gunakan Data' : 'Use This Data' }}
         </button>
       </div>
     </div>
@@ -140,6 +143,7 @@
 <script setup lang="ts">
 import { ref, reactive, watch } from 'vue'
 import type { ScannedReceipt } from '~modules/receipt-scanner/domain/entities/ScannedReceipt'
+import { useLocale } from '~shared/composables/useLocale'
 
 interface Props {
   data: ScannedReceipt
@@ -153,6 +157,7 @@ interface Emits {
 const props = defineProps<Props>()
 const emit = defineEmits<Emits>()
 
+const { locale, formatMoney } = useLocale()
 const showItems = ref(false)
 
 const formData = reactive<ScannedReceipt>({
@@ -164,7 +169,6 @@ const formData = reactive<ScannedReceipt>({
   category: 'other'
 })
 
-// Initialize form data when props change
 watch(() => props.data, (newData) => {
   if (newData) {
     formData.merchant = newData.merchant || ''

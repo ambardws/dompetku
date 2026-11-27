@@ -1,5 +1,5 @@
 <template>
-  <div class="fixed bottom-24 sm:bottom-6 right-4 sm:right-6 z-[60] space-y-3 pointer-events-none max-w-[calc(100vw-2rem)] sm:max-w-sm">
+  <div class="fixed bottom-24 sm:bottom-6 right-4 sm:right-6 z-toast space-y-2.5 pointer-events-none max-w-[calc(100vw-2rem)] sm:max-w-sm">
     <TransitionGroup name="toast-list">
       <div
         v-for="toast in toasts"
@@ -8,41 +8,27 @@
       >
         <div
           :class="[
-            'bg-white rounded-lg shadow-lg border w-full',
-            'p-3 sm:p-4 flex items-start gap-2 sm:gap-3',
+            'bg-pill rounded-2xl shadow-popover border w-full',
+            'p-3.5 sm:p-4 flex items-start gap-3',
             variantClasses(toast.variant || 'info')
           ]"
         >
-          <!-- Icon -->
-          <div :class="['flex-shrink-0 w-5 h-5', iconColorClass(toast.variant || 'info')]">
-            <svg v-if="toast.variant === 'success'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
-            </svg>
-            <svg v-else-if="toast.variant === 'error'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-            <svg v-else-if="toast.variant === 'warning'" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            <svg v-else fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
+          <div :class="['w-8 h-8 rounded-xl flex items-center justify-center shrink-0', iconBoxClass(toast.variant || 'info')]">
+            <DIcon :name="iconName(toast.variant || 'info')" :size="16" weight="bold" />
           </div>
 
-          <!-- Content -->
-          <div class="flex-1 min-w-0">
-            <p v-if="toast.title" class="text-sm font-semibold text-gray-900 mb-0.5">{{ toast.title }}</p>
-            <p class="text-sm text-gray-600">{{ toast.message }}</p>
+          <div class="flex-1 min-w-0 pt-0.5">
+            <p v-if="toast.title" class="text-xs font-bold text-ink mb-0.5">{{ toast.title }}</p>
+            <p class="text-xs text-ink-2 leading-relaxed">{{ toast.message }}</p>
           </div>
 
-          <!-- Close Button -->
           <button
+            type="button"
+            class="shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-muted hover:text-ink hover:bg-tray transition-colors focus-ring"
+            aria-label="Close"
             @click="remove(toast.id)"
-            class="flex-shrink-0 text-gray-400 hover:text-gray-600 transition-colors"
           >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <DIcon name="close" :size="16" />
           </button>
         </div>
       </div>
@@ -52,32 +38,46 @@
 
 <script setup lang="ts">
 import { useToast } from '~shared/composables/useToast'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
 
 const { toasts, remove } = useToast()
+
+const iconName = (variant: string) => {
+  switch (variant) {
+    case 'success':
+      return 'check-circle'
+    case 'error':
+      return 'x-circle'
+    case 'warning':
+      return 'warning'
+    default:
+      return 'info'
+  }
+}
 
 const variantClasses = (variant: string) => {
   switch (variant) {
     case 'success':
-      return 'border-emerald-200'
+      return 'border-income/35'
     case 'error':
-      return 'border-rose-200'
+      return 'border-expense/35'
     case 'warning':
-      return 'border-amber-200'
+      return 'border-warning/35'
     default:
-      return 'border-gray-200'
+      return 'border-rule'
   }
 }
 
-const iconColorClass = (variant: string) => {
+const iconBoxClass = (variant: string) => {
   switch (variant) {
     case 'success':
-      return 'text-emerald-600'
+      return 'bg-income/15 text-income'
     case 'error':
-      return 'text-rose-600'
+      return 'bg-expense/15 text-expense'
     case 'warning':
-      return 'text-amber-600'
+      return 'bg-warning/15 text-warning'
     default:
-      return 'text-gray-600'
+      return 'bg-accent/15 text-accent'
   }
 }
 </script>
@@ -85,20 +85,20 @@ const iconColorClass = (variant: string) => {
 <style scoped>
 .toast-list-enter-active,
 .toast-list-leave-active {
-  transition: all 0.3s ease;
+  transition: all 0.24s ease;
 }
 
 .toast-list-enter-from {
   opacity: 0;
-  transform: translateY(1rem);
+  transform: translateY(0.75rem);
 }
 
 .toast-list-leave-to {
   opacity: 0;
-  transform: translateX(2rem);
+  transform: translateX(1.5rem);
 }
 
 .toast-list-move {
-  transition: transform 0.3s ease;
+  transition: transform 0.24s ease;
 }
 </style>

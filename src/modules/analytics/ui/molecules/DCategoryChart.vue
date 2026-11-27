@@ -1,5 +1,5 @@
 <template>
-  <div class="category-chart">
+  <div class="w-full">
     <!-- Chart Container -->
     <div class="relative flex items-center justify-center">
       <!-- SVG Donut Chart -->
@@ -14,7 +14,8 @@
           cy="100"
           :r="radius"
           fill="none"
-          stroke="#f3f4f6"
+          stroke="currentColor"
+          class="text-tray"
           :stroke-width="strokeWidth"
         />
 
@@ -29,52 +30,52 @@
           :stroke-width="strokeWidth"
           :stroke-dasharray="`${segment.length} ${circumference}`"
           :stroke-dashoffset="segment.offset"
-          class="transition-all duration-300 hover:opacity-80 cursor-pointer"
+          class="transition-all duration-300 hover:opacity-85 cursor-pointer"
           @mouseenter="hoveredIndex = index"
           @mouseleave="hoveredIndex = null"
         />
       </svg>
 
       <!-- Center Label -->
-      <div class="absolute inset-0 flex flex-col items-center justify-center">
-        <p class="text-sm text-gray-500 dark:text-gray-400 mb-1">{{ title }}</p>
-        <p class="text-2xl font-bold text-gray-900 dark:text-white">
+      <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+        <p class="text-xs font-medium text-muted mb-0.5">{{ title }}</p>
+        <p class="text-lg font-mono font-bold text-ink tabular-nums">
           {{ formatAmount(totalAmount) }}
         </p>
       </div>
     </div>
 
     <!-- Legend -->
-    <div class="mt-6 space-y-2">
+    <div class="mt-5 space-y-1.5">
       <div
         v-for="(item, index) in categories"
         :key="index"
-        class="flex items-center justify-between p-3 rounded-lg transition-all"
-        :class="hoveredIndex === index ? 'bg-gray-50 dark:bg-gray-800 scale-105' : 'hover:bg-gray-50 dark:hover:bg-gray-800'"
+        class="flex items-center justify-between px-3 py-2.5 rounded-xl transition-colors"
+        :class="hoveredIndex === index ? 'bg-tray' : 'hover:bg-tray/70'"
         @mouseenter="hoveredIndex = index"
         @mouseleave="hoveredIndex = null"
       >
-        <div class="flex items-center gap-3 flex-1">
+        <div class="flex items-center gap-2.5 flex-1 min-w-0">
           <div
-            class="w-4 h-4 rounded-full flex-shrink-0"
+            class="w-3 h-3 rounded-full flex-shrink-0"
             :style="{ backgroundColor: item.categoryColor }"
           />
-          <span class="text-lg">{{ item.categoryIcon }}</span>
-          <span class="text-sm font-medium text-gray-700 dark:text-gray-300">
+          <span class="text-base leading-none">{{ item.categoryIcon }}</span>
+          <span class="text-sm font-medium text-ink truncate">
             {{ item.categoryName }}
           </span>
         </div>
-        <div class="text-right">
-          <p class="text-sm font-semibold text-gray-900 dark:text-white">
+        <div class="text-right shrink-0 ml-2">
+          <p class="text-sm font-mono font-semibold text-ink tabular-nums">
             Rp {{ formatAmount(item.totalAmount) }}
           </p>
-          <p class="text-xs text-gray-500 dark:text-gray-400">{{ item.percentage }}%</p>
+          <p class="text-xs font-mono text-muted tabular-nums">{{ item.percentage }}%</p>
         </div>
       </div>
 
       <!-- Empty State -->
       <div v-if="categories.length === 0" class="text-center py-8">
-        <p class="text-gray-400 dark:text-gray-500 text-sm">Belum ada data</p>
+        <p class="text-muted text-sm">{{ t.common.noData }}</p>
       </div>
     </div>
   </div>
@@ -83,6 +84,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import type { CategoryAnalytics } from '~modules/analytics/domain/entities/CategoryAnalytics'
+import { useLocale } from '~shared/composables/useLocale'
 
 interface Props {
   categories: CategoryAnalytics[]
@@ -95,11 +97,11 @@ const props = withDefaults(defineProps<Props>(), {
   size: 200,
 })
 
+const { t } = useLocale()
 const hoveredIndex = ref<number | null>(null)
 
-// Chart configuration
-const strokeWidth = 30
-const radius = 85
+const strokeWidth = 28
+const radius = 84
 const circumference = 2 * Math.PI * radius
 
 const totalAmount = computed(() => {
@@ -136,10 +138,6 @@ const formatAmount = (amount: number): string => {
 </script>
 
 <style scoped>
-.category-chart {
-  @apply w-full;
-}
-
 circle {
   transition: stroke-dashoffset 0.3s ease, opacity 0.3s ease;
 }

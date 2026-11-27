@@ -8,10 +8,10 @@
       :aria-label="t.notifications.title"
       :aria-expanded="isOpen"
     >
-      <DIcon name="bell" :size="18" />
+      <DIcon name="bell" :size="20" />
       <span
         v-if="unreadCount > 0"
-        class="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-expense rounded-full border-2 border-canvas tabular-nums"
+        class="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-on-status bg-expense rounded-full border-2 border-canvas tabular-nums"
       >
         {{ unreadCount > 99 ? '99+' : unreadCount }}
       </span>
@@ -19,7 +19,7 @@
 
     <div
       v-if="isOpen"
-      class="fixed inset-0 bg-ink/25 z-dropdown sm:hidden"
+      class="fixed inset-0 overlay-backdrop z-dropdown sm:hidden"
       @click="closeDropdown"
     />
 
@@ -43,8 +43,8 @@
 
         <div class="overflow-y-auto flex-1">
           <div v-if="notifications.length === 0" class="px-4 py-10 text-center space-y-2">
-            <div class="w-10 h-10 bg-tray text-muted rounded-2xl flex items-center justify-center mx-auto">
-              <DIcon name="bell" :size="18" />
+            <div class="empty-icon-box">
+              <DIcon name="bell" :size="24" />
             </div>
             <p class="text-xs font-medium text-muted">{{ t.notifications.empty }}</p>
           </div>

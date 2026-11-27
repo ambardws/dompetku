@@ -6,13 +6,13 @@
         <button
           type="button"
           @click="router.back()"
-          class="w-9 h-9 rounded-full bg-tray hover:bg-tray-hover text-ink-2 flex items-center justify-center transition-colors focus-ring"
+          class="icon-btn rounded-full bg-tray hover:bg-tray-hover text-ink-2"
           :aria-label="t.common.back"
         >
-          <DIcon name="back" :size="18" />
+          <DIcon name="back" :size="16" />
         </button>
         <div>
-          <h1 class="text-xl font-bold tracking-tight text-ink">
+          <h1 class="text-2xl font-bold tracking-tight text-ink">
             {{ editMode ? t.transactions.editTitle : t.transactions.addTitle }}
           </h1>
           <p class="text-xs text-muted">{{ t.transactions.addSubtitle }}</p>
@@ -22,9 +22,9 @@
       <button
         type="button"
         @click="showReceiptScanner = true"
-        class="btn btn-secondary text-xs py-2 px-3.5"
+        class="btn btn-secondary btn-sm"
       >
-        <DIcon name="scan" :size="15" class="text-accent" />
+        <DIcon name="scan" :size="16" class="text-accent" />
         <span>{{ t.transactions.scanReceipt }}</span>
       </button>
     </div>

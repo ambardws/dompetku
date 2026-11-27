@@ -7,12 +7,12 @@
         <p class="text-xs text-muted mt-1">{{ t.transactions.subtitle }}</p>
       </div>
       <div class="flex items-center gap-2">
-        <NuxtLink to="/transactions/add?scan=1" class="btn btn-secondary text-xs">
-          <DIcon name="scan" :size="15" />
+        <NuxtLink to="/transactions/add?scan=1" class="btn btn-secondary">
+          <DIcon name="scan" :size="16" />
           <span>{{ t.home.scanReceipt }}</span>
         </NuxtLink>
-        <NuxtLink to="/transactions/add" class="btn btn-primary text-xs">
-          <DIcon name="plus" :size="15" weight="bold" />
+        <NuxtLink to="/transactions/add" class="btn btn-primary">
+          <DIcon name="plus" :size="16" weight="bold" />
           <span>{{ t.home.record }}</span>
         </NuxtLink>
       </div>
@@ -23,18 +23,18 @@
       <div class="lg:col-span-5">
         <DPeriodSelector v-model="currentPeriod" />
       </div>
-      <div class="lg:col-span-7 border border-rule rounded-2xl grid grid-cols-3 divide-x divide-rule bg-pill">
-        <div class="px-3.5 py-2.5">
-          <p class="text-[11px] text-muted">{{ t.home.totalBalance }}</p>
-          <p class="text-sm font-bold text-ink tabular-nums mt-0.5 truncate">{{ formatMoneyCompact(summary.balance) }}</p>
+      <div class="lg:col-span-7 border border-rule rounded-2xl grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-rule bg-pill">
+        <div class="px-4 py-3 flex sm:block items-center justify-between">
+          <p class="text-xs text-muted">{{ t.home.totalBalance }}</p>
+          <p class="text-sm font-bold text-ink tabular-nums sm:mt-0.5 truncate">{{ formatMoneyCompact(summary.balance) }}</p>
         </div>
-        <div class="px-3.5 py-2.5">
-          <p class="text-[11px] text-muted">{{ t.home.income }}</p>
-          <p class="text-sm font-bold text-accent tabular-nums mt-0.5 truncate">+{{ formatMoneyCompact(summary.income) }}</p>
+        <div class="px-4 py-3 flex sm:block items-center justify-between">
+          <p class="text-xs text-muted">{{ t.home.income }}</p>
+          <p class="text-sm font-bold text-accent tabular-nums sm:mt-0.5 truncate">+{{ formatMoneyCompact(summary.income) }}</p>
         </div>
-        <div class="px-3.5 py-2.5">
-          <p class="text-[11px] text-muted">{{ t.home.expense }}</p>
-          <p class="text-sm font-bold text-expense tabular-nums mt-0.5 truncate">-{{ formatMoneyCompact(summary.expense) }}</p>
+        <div class="px-4 py-3 flex sm:block items-center justify-between">
+          <p class="text-xs text-muted">{{ t.home.expense }}</p>
+          <p class="text-sm font-bold text-expense tabular-nums sm:mt-0.5 truncate">-{{ formatMoneyCompact(summary.expense) }}</p>
         </div>
       </div>
     </div>
@@ -45,11 +45,11 @@
       class="flex items-center justify-between px-4 py-3.5 rounded-2xl bg-tray hover:bg-tray-hover transition-colors group focus-ring"
     >
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-accent/12 text-accent flex items-center justify-center shrink-0">
-          <DIcon name="repeat" :size="18" />
+        <div class="w-10 h-10 rounded-xl bg-accent/15 text-accent flex items-center justify-center shrink-0">
+          <DIcon name="repeat" :size="20" />
         </div>
         <div>
-          <p class="text-xs font-bold text-ink">{{ t.transactions.recurringTitle }}</p>
+          <p class="text-sm font-bold text-ink">{{ t.transactions.recurringTitle }}</p>
           <p class="text-xs text-muted">{{ t.transactions.recurringDesc }}</p>
         </div>
       </div>
@@ -65,7 +65,7 @@
             v-model="searchQuery"
             type="search"
             :placeholder="t.transactions.searchPlaceholder"
-            class="w-full rounded-full bg-tray border border-transparent focus:border-accent focus:bg-pill pl-10 pr-4 py-2 text-xs text-ink placeholder:text-muted focus:outline-none transition-colors"
+            class="w-full h-11 rounded-xl bg-pill border border-rule hover:border-muted/60 focus:border-accent focus:ring-2 focus:ring-accent/20 pl-10 pr-4 text-sm text-ink placeholder:text-muted focus:outline-none transition-colors"
           />
         </div>
 
@@ -75,7 +75,7 @@
             :key="opt.value"
             type="button"
             @click="selectedType = opt.value"
-            class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors active:scale-95 focus-ring"
+            class="h-9 px-4 rounded-full text-xs font-semibold transition-colors active:scale-95 focus-ring"
             :class="selectedType === opt.value
               ? 'bg-accent-strong text-accent-fg'
               : 'bg-tray text-ink-2 hover:bg-tray-hover'"
@@ -102,7 +102,7 @@
       </div>
 
       <div v-if="isLoading" class="space-y-2.5">
-        <div v-for="i in 5" :key="i" class="h-16 rounded-2xl bg-pill animate-pulse" />
+        <div v-for="i in 5" :key="i" class="h-[68px] rounded-2xl bg-pill animate-pulse" />
       </div>
 
       <div v-else-if="filteredTransactions.length > 0" class="space-y-2.5">

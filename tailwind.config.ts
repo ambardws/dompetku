@@ -18,6 +18,8 @@ export default {
         mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace']
       },
       colors: {
+        /* Layer 2 Semantic Tokens — automatically adapt between Light & Dark */
+        backdrop: 'rgb(var(--color-backdrop) / <alpha-value>)',
         canvas: 'rgb(var(--color-canvas) / <alpha-value>)',
         tray: 'rgb(var(--color-tray) / <alpha-value>)',
         'tray-hover': 'rgb(var(--color-tray-hover) / <alpha-value>)',
@@ -29,6 +31,22 @@ export default {
         accent: 'rgb(var(--color-accent) / <alpha-value>)',
         'accent-strong': 'rgb(var(--color-accent-strong) / <alpha-value>)',
         'accent-fg': 'rgb(var(--color-accent-fg) / <alpha-value>)',
+        'on-status': 'rgb(var(--color-on-status) / <alpha-value>)',
+        income: {
+          DEFAULT: 'rgb(var(--color-income) / <alpha-value>)',
+          light: '#34d399',
+          dark: '#047857'
+        },
+        expense: {
+          DEFAULT: 'rgb(var(--color-expense) / <alpha-value>)',
+          dark: 'rgb(var(--color-expense-strong) / <alpha-value>)',
+          light: '#fb7185'
+        },
+        warning: {
+          DEFAULT: 'rgb(var(--color-warning) / <alpha-value>)',
+          dark: 'rgb(var(--color-warning-strong) / <alpha-value>)',
+          light: '#fbbf24'
+        },
         primary: {
           50: '#ecfdf5',
           100: '#d1fae5',
@@ -40,21 +58,6 @@ export default {
           700: '#047857',
           800: '#065f46',
           900: '#0c5742'
-        },
-        income: {
-          DEFAULT: '#059669',
-          light: '#34d399',
-          dark: '#047857'
-        },
-        expense: {
-          DEFAULT: '#e11d48',
-          light: '#fb7185',
-          dark: '#be123c'
-        },
-        warning: {
-          DEFAULT: '#d97706',
-          light: '#fbbf24',
-          dark: '#b45309'
         }
       },
       boxShadow: {

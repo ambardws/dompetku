@@ -1,21 +1,21 @@
 <template>
-  <div class="min-h-dvh bg-canvas text-ink flex flex-col justify-between p-4 sm:p-6">
+  <div class="min-h-dvh bg-canvas lg:bg-backdrop text-ink flex flex-col justify-between p-4 sm:p-6">
     <!-- Top Utility Bar -->
     <div class="max-w-5xl w-full mx-auto flex items-center justify-end gap-2">
       <button
         type="button"
         @click="toggleLocale"
-        class="px-3 py-1.5 rounded-full bg-tray hover:bg-tray-hover text-xs font-bold text-ink-2 transition-colors focus-ring"
+        class="h-9 px-3 rounded-xl bg-tray hover:bg-tray-hover text-xs font-bold text-ink-2 transition-colors focus-ring"
       >
         {{ locale.toUpperCase() }}
       </button>
       <button
         type="button"
         @click="toggleDarkMode"
-        class="w-9 h-9 rounded-xl bg-tray hover:bg-tray-hover text-ink-2 flex items-center justify-center transition-colors focus-ring"
+        class="icon-btn bg-tray hover:bg-tray-hover text-ink-2"
         :aria-label="isDark ? t.shell.lightMode : t.shell.darkMode"
       >
-        <DIcon :name="isDark ? 'sun' : 'moon'" :size="17" />
+        <DIcon :name="isDark ? 'sun' : 'moon'" :size="20" />
       </button>
     </div>
 

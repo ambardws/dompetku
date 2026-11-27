@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-dvh bg-canvas text-ink flex flex-col">
+  <div class="min-h-dvh bg-canvas lg:bg-backdrop text-ink flex flex-col lg:py-6 lg:px-6">
     <!-- Accessibility Skip Link -->
     <a
       href="#main-content"
@@ -8,177 +8,190 @@
       {{ t.common.skipToContent }}
     </a>
 
-    <!-- Solid Single-Line Top Bar (Desktop full nav, Mobile minimalist header) -->
-    <header class="sticky top-0 z-sticky bg-canvas border-b border-rule">
-      <div class="max-w-5xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
-        <!-- Brand -->
-        <NuxtLink
-          to="/"
-          class="inline-flex items-center gap-2.5 rounded-xl focus-ring group"
-        >
-          <span class="w-9 h-9 rounded-xl bg-accent-strong text-accent-fg flex items-center justify-center shadow-sm transition-transform group-active:scale-95">
-            <DIcon name="wallet" :size="18" weight="duotone" />
-          </span>
-          <span class="text-base font-bold tracking-tight text-ink">
-            {{ t.common.appName }}
-          </span>
-        </NuxtLink>
-
-        <!-- Desktop Navigation (Single Line) -->
-        <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-1">
+    <!-- Framed App Sheet (Edge-to-edge Mobile PWA, Framed Editorial Sheet on Desktop) -->
+    <div class="flex-1 flex flex-col w-full lg:max-w-5xl lg:mx-auto bg-canvas lg:rounded-3xl lg:border lg:border-rule lg:shadow-pill">
+      <!-- Solid Single-Line Top Bar (Desktop full nav, Mobile minimalist header) -->
+      <header class="sticky top-0 z-sticky bg-canvas border-b border-rule lg:rounded-t-3xl">
+        <div class="h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
+          <!-- Brand -->
           <NuxtLink
-            v-for="item in navItems"
-            :key="item.path"
-            :to="item.path"
-            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors whitespace-nowrap focus-ring"
-            :class="isActive(item.path)
-              ? 'bg-accent/12 text-accent'
-              : 'text-ink-2 hover:bg-tray hover:text-ink'"
+            to="/"
+            class="inline-flex items-center gap-2.5 rounded-xl focus-ring group"
           >
-            <DIcon :name="item.icon" :size="16" :weight="isActive(item.path) ? 'fill' : 'regular'" />
-            <span>{{ item.label }}</span>
+            <span class="w-9 h-9 rounded-xl bg-accent-strong text-accent-fg flex items-center justify-center shadow-sm transition-transform group-active:scale-95">
+              <DIcon name="wallet" :size="20" weight="duotone" />
+            </span>
+            <span class="text-base font-bold tracking-tight text-ink">
+              {{ t.common.appName }}
+            </span>
           </NuxtLink>
-        </nav>
 
-        <!-- Right Utility Controls -->
-        <div class="flex items-center gap-2">
-          <!-- Language Toggle Pill (ID / EN) -->
-          <button
-            type="button"
-            @click="toggleLocale"
-            class="px-2.5 py-1.5 rounded-full bg-tray hover:bg-tray-hover text-xs font-bold text-ink-2 transition-colors active:scale-95 focus-ring"
-            :aria-label="`${t.shell.language}: ${locale.toUpperCase()}`"
-          >
-            {{ locale.toUpperCase() }}
-          </button>
+          <!-- Desktop Navigation (Single Line) -->
+          <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-1">
+            <NuxtLink
+              v-for="item in navItems"
+              :key="item.path"
+              :to="item.path"
+              class="inline-flex items-center gap-2 h-9 px-3.5 rounded-full text-sm font-semibold transition-colors whitespace-nowrap focus-ring"
+              :class="isActive(item.path)
+                ? 'bg-accent/15 text-accent'
+                : 'text-ink-2 hover:bg-tray hover:text-ink'"
+            >
+              <DIcon :name="item.icon" :size="16" :weight="isActive(item.path) ? 'fill' : 'regular'" />
+              <span>{{ item.label }}</span>
+            </NuxtLink>
+          </nav>
 
-          <!-- Notifications -->
-          <DNotificationBell />
-
-          <!-- Profile Avatar Popover (Dark Mode, Categories, Bot, Export, Logout) -->
-          <div ref="menuRef" class="relative">
+          <!-- Right Utility Controls -->
+          <div class="flex items-center gap-2">
+            <!-- Direct Light/Dark Theme Toggle -->
             <button
               type="button"
-              @click="showMenu = !showMenu"
-              class="w-9 h-9 rounded-xl bg-accent-strong text-accent-fg text-xs font-bold flex items-center justify-center shadow-sm hover:brightness-110 active:scale-95 transition-all focus-ring"
-              :aria-expanded="showMenu"
-              aria-haspopup="menu"
-              :aria-label="t.shell.signedInAs"
+              @click="toggleDarkMode"
+              class="icon-btn bg-tray hover:bg-tray-hover text-ink-2 hover:text-ink"
+              :aria-label="isDark ? t.shell.lightMode : t.shell.darkMode"
             >
-              {{ userInitials }}
+              <DIcon :name="isDark ? 'sun' : 'moon'" :size="20" />
             </button>
 
-            <Transition name="popover">
-              <div
-                v-if="showMenu"
-                role="menu"
-                class="absolute right-0 mt-2 w-60 rounded-2xl bg-pill border border-rule shadow-popover p-2 z-dropdown space-y-1"
+            <!-- Language Toggle Pill (ID / EN) -->
+            <button
+              type="button"
+              @click="toggleLocale"
+              class="h-9 px-3 rounded-xl bg-tray hover:bg-tray-hover text-xs font-bold text-ink-2 hover:text-ink transition-colors active:scale-95 focus-ring"
+              :aria-label="`${t.shell.language}: ${locale.toUpperCase()}`"
+            >
+              {{ locale.toUpperCase() }}
+            </button>
+
+            <!-- Notifications -->
+            <DNotificationBell />
+
+            <!-- Profile Avatar Popover (Categories, Recurring, Bot, Export, Logout) -->
+            <div ref="menuRef" class="relative">
+              <button
+                type="button"
+                @click="showMenu = !showMenu"
+                class="w-9 h-9 rounded-xl bg-accent-strong text-accent-fg text-xs font-bold flex items-center justify-center shadow-sm hover:brightness-110 active:scale-95 transition-all focus-ring"
+                :aria-expanded="showMenu"
+                aria-haspopup="menu"
+                :aria-label="t.shell.signedInAs"
               >
-                <div v-if="user?.email" class="px-3 py-2 border-b border-rule mb-1">
-                  <p class="text-[11px] text-muted">{{ t.shell.signedInAs }}</p>
-                  <p class="text-xs font-semibold text-ink truncate mt-0.5">{{ user.email }}</p>
+                {{ userInitials }}
+              </button>
+
+              <Transition name="popover">
+                <div
+                  v-if="showMenu"
+                  role="menu"
+                  class="absolute right-0 mt-2 w-60 rounded-2xl bg-pill border border-rule shadow-popover p-2 z-dropdown space-y-1"
+                >
+                  <div v-if="user?.email" class="px-3 py-2 border-b border-rule mb-1">
+                    <p class="text-[11px] text-muted">{{ t.shell.signedInAs }}</p>
+                    <p class="text-xs font-semibold text-ink truncate mt-0.5">{{ user.email }}</p>
+                  </div>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    @click="navigateAndClose('/categories')"
+                    class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center gap-2.5 focus-ring"
+                  >
+                    <DIcon name="tag" :size="16" />
+                    <span>{{ t.shell.manageCategories }}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    @click="navigateAndClose('/transactions/recurring')"
+                    class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center gap-2.5 focus-ring"
+                  >
+                    <DIcon name="repeat" :size="16" />
+                    <span>{{ t.transactions.recurringTitle }}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    @click="handleOpenBot"
+                    class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center gap-2.5 focus-ring"
+                  >
+                    <DIcon name="send" :size="16" />
+                    <span>{{ t.shell.linkTelegramBot }}</span>
+                  </button>
+
+                  <div class="h-px bg-rule my-1" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    @click="handleExportAndClose('csv')"
+                    class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center gap-2.5 focus-ring"
+                  >
+                    <DIcon name="download" :size="16" />
+                    <span>{{ t.shell.exportCsv }}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    @click="handleExportAndClose('excel')"
+                    class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center gap-2.5 focus-ring"
+                  >
+                    <DIcon name="download" :size="16" />
+                    <span>{{ t.shell.exportExcel }}</span>
+                  </button>
+
+                  <div class="h-px bg-rule my-1" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    @click="toggleDarkMode"
+                    class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center justify-between focus-ring"
+                  >
+                    <span class="flex items-center gap-2.5">
+                      <DIcon :name="isDark ? 'sun' : 'moon'" :size="16" />
+                      <span>{{ isDark ? t.shell.lightMode : t.shell.darkMode }}</span>
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    @click="toggleLocale"
+                    class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center justify-between focus-ring"
+                  >
+                    <span>{{ t.shell.language }}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-accent/15 text-accent font-bold">
+                      {{ locale.toUpperCase() }}
+                    </span>
+                  </button>
+
+                  <div class="h-px bg-rule my-1" />
+
+                  <button
+                    type="button"
+                    role="menuitem"
+                    @click="handleLogoutAndClose"
+                    class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-expense hover:bg-expense/10 transition-colors flex items-center gap-2.5 focus-ring"
+                  >
+                    <DIcon name="logout" :size="16" />
+                    <span>{{ t.shell.logout }}</span>
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  @click="navigateAndClose('/categories')"
-                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center gap-2.5 focus-ring"
-                >
-                  <DIcon name="tag" :size="16" />
-                  <span>{{ t.shell.manageCategories }}</span>
-                </button>
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  @click="navigateAndClose('/transactions/recurring')"
-                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center gap-2.5 focus-ring"
-                >
-                  <DIcon name="repeat" :size="16" />
-                  <span>{{ t.transactions.recurringTitle }}</span>
-                </button>
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  @click="handleOpenBot"
-                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center gap-2.5 focus-ring"
-                >
-                  <DIcon name="send" :size="16" />
-                  <span>{{ t.shell.linkTelegramBot }}</span>
-                </button>
-
-                <div class="h-px bg-rule my-1" />
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  @click="handleExportAndClose('csv')"
-                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center gap-2.5 focus-ring"
-                >
-                  <DIcon name="download" :size="16" />
-                  <span>{{ t.shell.exportCsv }}</span>
-                </button>
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  @click="handleExportAndClose('excel')"
-                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center gap-2.5 focus-ring"
-                >
-                  <DIcon name="download" :size="16" />
-                  <span>{{ t.shell.exportExcel }}</span>
-                </button>
-
-                <div class="h-px bg-rule my-1" />
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  @click="toggleDarkMode"
-                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center justify-between focus-ring"
-                >
-                  <span class="flex items-center gap-2.5">
-                    <DIcon :name="isDark ? 'sun' : 'moon'" :size="16" />
-                    <span>{{ isDark ? t.shell.lightMode : t.shell.darkMode }}</span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  @click="toggleLocale"
-                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center justify-between focus-ring"
-                >
-                  <span>{{ t.shell.language }}</span>
-                  <span class="px-2 py-0.5 rounded-full bg-accent/12 text-accent font-bold">
-                    {{ locale.toUpperCase() }}
-                  </span>
-                </button>
-
-                <div class="h-px bg-rule my-1" />
-
-                <button
-                  type="button"
-                  role="menuitem"
-                  @click="handleLogoutAndClose"
-                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-expense hover:bg-expense/10 transition-colors flex items-center gap-2.5 focus-ring"
-                >
-                  <DIcon name="logout" :size="16" />
-                  <span>{{ t.shell.logout }}</span>
-                </button>
-              </div>
-            </Transition>
+              </Transition>
+            </div>
           </div>
         </div>
-      </div>
-    </header>
+      </header>
 
-    <!-- Semantic Main Content Container -->
-    <main id="main-content" class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-28 lg:pb-12">
-      <slot />
-    </main>
+      <!-- Semantic Main Content Container -->
+      <main id="main-content" class="flex-1 w-full px-4 sm:px-6 lg:px-8 pt-6 pb-28 lg:pb-10">
+        <slot />
+      </main>
+    </div>
 
     <!-- Mobile Bottom Navigation (Hidden on Desktop >= 1024px) -->
     <DBottomNav />

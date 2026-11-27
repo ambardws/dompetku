@@ -1,40 +1,40 @@
 <template>
-  <form class="space-y-6" @submit.prevent="handleSubmit">
+  <form class="space-y-5" @submit.prevent="handleSubmit">
     <div class="space-y-5">
-      <div class="grid grid-cols-2 gap-1 p-0.5 bg-slate-100 dark:bg-slate-700 rounded-xl w-full">
+      <div class="grid grid-cols-2 gap-1 p-1 bg-tray rounded-xl w-full">
         <button
           v-for="type in transactionTypes"
           :key="type.value"
           type="button"
           :class="[
-            'relative py-2.5 px-3 rounded-lg text-sm font-medium transition-all duration-200 w-full',
+            'relative h-10 px-3 rounded-lg text-sm font-semibold transition-all duration-200 w-full inline-flex items-center justify-center gap-1.5 focus-ring',
             formData.type === type.value
               ? type.value === 'income'
-                ? 'bg-white dark:bg-slate-800 text-emerald-600 dark:text-emerald-400 shadow-sm'
-                : 'bg-white dark:bg-slate-800 text-rose-600 dark:text-rose-400 shadow-sm'
-              : 'bg-transparent text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                ? 'bg-pill text-income shadow-pill'
+                : 'bg-pill text-expense shadow-pill'
+              : 'bg-transparent text-muted hover:text-ink'
           ]"
           @click="formData.type = type.value"
         >
-          <DIcon :name="type.icon" :size="14" class="inline mr-1" />
+          <DIcon :name="type.icon" :size="16" />
           {{ type.label }}
         </button>
       </div>
 
       <DInputAmount
         v-model="formData.amount"
-        label="Amount"
+        :label="locale === 'id' ? 'Nominal' : 'Amount'"
         required
         :error="errors.amount"
-        hint="Enter transaction amount"
+        :hint="locale === 'id' ? 'Masukkan jumlah transaksi' : 'Enter transaction amount'"
         :quick-amounts="[10000, 25000, 50000, 100000]"
       />
 
       <DCategorySelector
         v-model="formData.categoryId"
         :categories="filteredCategories"
-        label="Category"
-        placeholder="Select category"
+        :label="locale === 'id' ? 'Kategori' : 'Category'"
+        :placeholder="locale === 'id' ? 'Pilih kategori' : 'Select category'"
         required
         :loading="loadingCategories"
         :error="errors.category"
@@ -42,15 +42,15 @@
 
       <DDatePicker
         v-model="formData.transactionDate"
-        label="Transaction Date"
-        placeholder="Select transaction date"
-        hint="Leave empty to use today's date"
+        :label="locale === 'id' ? 'Tanggal Transaksi' : 'Transaction Date'"
+        :placeholder="locale === 'id' ? 'Pilih tanggal transaksi' : 'Select transaction date'"
+        :hint="locale === 'id' ? 'Kosongkan untuk memakai tanggal hari ini' : 'Leave empty to use today\'s date'"
       />
 
       <DTextInput
         v-model="formData.note"
-        label="Note (Optional)"
-        placeholder="Add a note..."
+        :label="locale === 'id' ? 'Catatan (Opsional)' : 'Note (Optional)'"
+        :placeholder="locale === 'id' ? 'Tambah catatan...' : 'Add a note...'"
         :error="errors.note"
       />
     </div>
@@ -59,22 +59,28 @@
       <DButton
         v-if="mode === 'edit'"
         variant="secondary"
+        size="lg"
         type="button"
-        @click="handleCancel"
         class="flex-1"
+        @click="handleCancel"
       >
-        <DIcon name="x" :size="18" class="mr-2" />
-        Cancel
+        <DIcon name="close" :size="16" />
+        {{ locale === 'id' ? 'Batal' : 'Cancel' }}
       </DButton>
 
       <DButton
         type="submit"
+        size="lg"
         :loading="loading"
         :full-width="mode === 'create'"
-        class="shadow-lg hover:shadow-xl transition-all duration-200"
+        class="flex-1"
       >
-        <DIcon name="check" :size="18" class="mr-2" />
-        {{ mode === 'create' ? 'Add Transaction' : 'Save Changes' }}
+        <DIcon name="check" :size="16" />
+        {{
+          mode === 'create'
+            ? (locale === 'id' ? 'Tambah Transaksi' : 'Add Transaction')
+            : (locale === 'id' ? 'Simpan Perubahan' : 'Save Changes')
+        }}
       </DButton>
     </div>
   </form>
@@ -93,7 +99,8 @@ import DInputAmount from '../molecules/DInputAmount.vue'
 import DDatePicker from '../molecules/DDatePicker.vue'
 import DCategorySelector from '~modules/categories/ui/molecules/DCategorySelector.vue'
 import { useAuth } from '~shared/composables/useAuth'
-import { useCategoryRepository } from '~shared/composables/useCategoryRepository'
+import { useRepositories } from '~shared/composables/useRepositories'
+import { useLocale } from '~shared/composables/useLocale'
 
 interface Props {
   mode?: 'create' | 'edit'
@@ -119,14 +126,15 @@ const emit = defineEmits<{
 }>()
 
 const { user } = useAuth()
-const categoryRepository = useCategoryRepository()
+const { locale } = useLocale()
+const { categories: categoryRepository } = useRepositories()
 const categories = ref<Category[]>([])
 const loadingCategories = ref(false)
 
-const transactionTypes = [
-  { value: 'income' as TransactionType, label: 'Income', icon: 'plus' as const },
-  { value: 'expense' as TransactionType, label: 'Expense', icon: 'minus' as const }
-]
+const transactionTypes = computed(() => [
+  { value: 'income' as TransactionType, label: locale.value === 'id' ? 'Pemasukan' : 'Income', icon: 'plus' as const },
+  { value: 'expense' as TransactionType, label: locale.value === 'id' ? 'Pengeluaran' : 'Expense', icon: 'minus' as const }
+])
 
 const formData = reactive({
   type: 'expense' as TransactionType,
@@ -134,10 +142,9 @@ const formData = reactive({
   category: '',
   categoryId: null as string | null,
   note: '',
-  transactionDate: '' as string // YYYY-MM-DD format for input type="date"
+  transactionDate: '' as string
 })
 
-// Filter categories by transaction type
 const filteredCategories = computed(() => {
   return categories.value.filter((cat) => cat.type === formData.type)
 })
@@ -159,12 +166,12 @@ const validateForm = (): boolean => {
   let isValid = true
 
   if (formData.amount <= 0) {
-    errors.amount = 'Amount must be greater than 0'
+    errors.amount = locale.value === 'id' ? 'Nominal harus lebih dari 0' : 'Amount must be greater than 0'
     isValid = false
   }
 
   if (!formData.categoryId) {
-    errors.category = 'Category cannot be empty'
+    errors.category = locale.value === 'id' ? 'Kategori wajib dipilih' : 'Category cannot be empty'
     isValid = false
   }
 
@@ -174,11 +181,9 @@ const validateForm = (): boolean => {
 const handleSubmit = () => {
   if (!validateForm()) return
 
-  // Get category name from selected category
   const selectedCategory = categories.value.find((cat) => cat.id === formData.categoryId)
   const categoryName = selectedCategory?.name || formData.category
 
-  // Convert transactionDate string to Date object if provided
   const transactionDate = formData.transactionDate
     ? new Date(formData.transactionDate)
     : undefined
@@ -220,31 +225,45 @@ watch(() => props.transaction, (transaction) => {
     formData.categoryId = transaction.categoryId || null
     formData.note = transaction.note || ''
 
-    // Format transactionDate to YYYY-MM-DD for input type="date"
     if (transaction.transactionDate) {
       const date = new Date(transaction.transactionDate)
-      formData.transactionDate = date.toISOString().split('T')[0]
+      formData.transactionDate = date.toISOString().split('T')[0] || ''
     }
   }
 }, { immediate: true })
 
-// Load categories on mount
-onMounted(async () => {
-  if (!user.value?.id) return
+const loadCategories = async (userId?: string) => {
+  if (!userId || loadingCategories.value) return
 
   loadingCategories.value = true
   try {
     const getCategoriesUseCase = new GetCategoriesUseCase(categoryRepository)
-    categories.value = await getCategoriesUseCase.execute({ userId: user.value.id })
+    categories.value = await getCategoriesUseCase.execute({ userId })
 
-    // If no categories, initialize defaults
     if (categories.value.length === 0) {
       const initUseCase = new InitializeDefaultCategoriesUseCase(categoryRepository)
-      categories.value = await initUseCase.execute(user.value.id)
+      categories.value = await initUseCase.execute(userId)
     }
   } catch (error) {
+    console.error('[DTransactionForm] Failed to load categories:', error)
   } finally {
     loadingCategories.value = false
   }
+}
+
+watch(() => formData.type, () => {
+  if (formData.categoryId && !filteredCategories.value.some((cat) => cat.id === formData.categoryId)) {
+    formData.categoryId = null
+  }
+})
+
+watch(() => user.value?.id, (userId) => {
+  if (userId && categories.value.length === 0) {
+    loadCategories(userId)
+  }
+})
+
+onMounted(() => {
+  loadCategories(user.value?.id)
 })
 </script>

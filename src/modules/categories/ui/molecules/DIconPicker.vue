@@ -1,8 +1,8 @@
 <template>
-  <div class="d-icon-picker">
-    <label v-if="label" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+  <div ref="containerRef" class="w-full">
+    <label v-if="label" class="form-label">
       {{ label }}
-      <span v-if="required" class="text-red-500">*</span>
+      <span v-if="required" class="text-expense">*</span>
     </label>
 
     <div class="relative">
@@ -10,49 +10,45 @@
         type="button"
         :disabled="disabled"
         :class="buttonClasses"
-        class="w-full px-4 py-3 text-left border rounded-xl
-               focus:outline-none focus:ring-2 transition-all
-               bg-white dark:bg-gray-700 text-gray-900 dark:text-white
-               disabled:bg-gray-50 dark:disabled:bg-gray-800 disabled:cursor-not-allowed
-               flex items-center justify-between"
+        class="w-full h-11 px-3.5 text-left border rounded-xl focus:outline-none focus:ring-2 transition-colors bg-pill text-ink disabled:bg-tray disabled:cursor-not-allowed flex items-center justify-between"
         @click="toggleDropdown"
       >
-        <span v-if="modelValue" class="flex items-center gap-2">
-          <span class="text-2xl">{{ modelValue }}</span>
-          <span class="text-gray-600 dark:text-gray-400">Selected icon</span>
+        <span v-if="modelValue" class="flex items-center gap-2.5">
+          <span class="text-xl leading-none">{{ modelValue }}</span>
+          <span class="text-sm text-ink-2">
+            {{ locale === 'id' ? 'Ikon terpilih' : 'Selected icon' }}
+          </span>
         </span>
-        <span v-else class="text-gray-400 dark:text-gray-500">{{ placeholder }}</span>
+        <span v-else class="text-sm text-muted">{{ placeholder }}</span>
 
-        <svg
-          class="w-5 h-5 text-gray-400 dark:text-gray-500 transition-transform"
+        <DIcon
+          name="chevron-down"
+          :size="16"
+          class="text-muted transition-transform shrink-0"
           :class="{ 'rotate-180': isOpen }"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-        >
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
-        </svg>
+        />
       </button>
 
       <!-- Dropdown -->
       <div
         v-if="isOpen"
-        class="absolute z-20 w-full mt-2 bg-white dark:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-xl shadow-lg
-               max-h-80 overflow-auto animate-fade-in"
+        class="absolute z-dropdown w-full mt-2 bg-pill border border-rule rounded-2xl shadow-popover max-h-72 overflow-auto animate-fade-in"
       >
-        <div class="p-4">
-          <p class="text-xs text-gray-500 dark:text-gray-400 mb-3">Select an icon:</p>
-          <div class="grid grid-cols-8 gap-2">
+        <div class="p-3.5">
+          <p class="text-xs font-medium text-muted mb-2.5">
+            {{ locale === 'id' ? 'Pilih ikon:' : 'Select an icon:' }}
+          </p>
+          <div class="grid grid-cols-6 sm:grid-cols-8 gap-1.5">
             <button
               v-for="icon in icons"
               :key="icon"
               type="button"
-              class="w-10 h-10 flex items-center justify-center text-2xl rounded-lg
-                     hover:bg-gray-100 dark:hover:bg-gray-600 transition-colors border-2"
-              :class="{
-                'border-primary-500 dark:border-primary-400 bg-primary-50 dark:bg-primary-900/20': modelValue === icon,
-                'border-transparent': modelValue !== icon
-              }"
+              class="w-full aspect-square flex items-center justify-center text-xl rounded-xl hover:bg-tray transition-colors border-2"
+              :class="
+                modelValue === icon
+                  ? 'border-accent bg-accent/15'
+                  : 'border-transparent'
+              "
               @click="selectIcon(icon)"
             >
               {{ icon }}
@@ -62,7 +58,7 @@
       </div>
     </div>
 
-    <p v-if="error" class="mt-1.5 text-xs text-red-500 animate-fade-in">
+    <p v-if="error" class="mt-1.5 text-xs text-expense animate-fade-in">
       {{ error }}
     </p>
   </div>
@@ -70,6 +66,8 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
+import { useLocale } from '~shared/composables/useLocale'
 
 interface Props {
   modelValue: string
@@ -93,10 +91,11 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const emit = defineEmits<Emits>()
+const { locale } = useLocale()
 
 const isOpen = ref(false)
+const containerRef = ref<HTMLElement | null>(null)
 
-// Common icons for categories
 const icons = [
   '🍔', '🍕', '☕', '🍜', '🥗', '🍱', '🍰', '🍺',
   '🚗', '✈️', '🚌', '🚇', '🚲', '🏍️', '⛽', '🚕',
@@ -104,17 +103,14 @@ const icons = [
   '🎬', '🎵', '🎨', '🎭', '🎪', '🎯', '🎲', '🎳',
   '⚕️', '💊', '🏥', '💉', '🧘', '🏃', '⚽', '🏋️',
   '📝', '💡', '🏠', '🔑', '🔌', '💧', '📡', '📞',
-  '📚', '✏️', '🎓', '📖', '🖊️', '📐', '🔬', '🎒',
-  '💰', '💵', '💴', '💶', '💷', '💳', '💸', '🏦',
-  '💼', '👔', '📊', '📈', '💻', '🖥️', '⌨️', '🖱️',
-  '🎁', '🎉', '🎊', '🎈', '🎀', '💝', '🎂', '🍾',
-  '📦', '📋', '📄', '📃', '📑', '🗂️', '📁', '🗃️',
-  '❤️', '⭐', '✨', '🌟', '💫', '🔥', '💥', '✅',
+  '✏️', '🎓', '📖', '🖊️', '📐', '🔬', '🎒', '💰',
+  '💵', '💳', '💸', '🏦', '💼', '📊', '📈', '🎁',
+  '🎉', '🎂', '📦', '📋', '❤️', '⭐', '🔥', '✅',
 ]
 
 const buttonClasses = computed(() => ({
-  'border-gray-300 dark:border-gray-600 focus:border-primary-500 dark:focus:border-primary-400 focus:ring-primary-500/20': !props.error,
-  'border-red-500 dark:border-red-600 focus:border-red-500 focus:ring-red-500/20': props.error,
+  'border-rule hover:border-muted/60 focus:border-accent focus:ring-accent/20': !props.error,
+  'border-expense focus:border-expense focus:ring-expense/20': props.error,
 }))
 
 function toggleDropdown() {
@@ -129,8 +125,8 @@ function selectIcon(icon: string) {
 }
 
 function closeDropdown(event: MouseEvent) {
-  const target = event.target as HTMLElement
-  if (!target.closest('.d-icon-picker')) {
+  const target = event.target as Node
+  if (containerRef.value && !containerRef.value.contains(target)) {
     isOpen.value = false
   }
 }
@@ -143,9 +139,3 @@ onBeforeUnmount(() => {
   document.removeEventListener('click', closeDropdown)
 })
 </script>
-
-<style scoped>
-.d-icon-picker {
-  @apply w-full;
-}
-</style>

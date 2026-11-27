@@ -1,20 +1,22 @@
 <template>
-  <div class="space-y-4">
+  <div class="space-y-3">
     <div v-if="!loading && reminders.length === 0" class="text-center py-12">
-      <div class="w-20 h-20 bg-gradient-to-br from-amber-100 to-amber-200 dark:from-gray-700 dark:to-gray-800 rounded-2xl flex items-center justify-center mx-auto mb-4">
-        <svg class="w-10 h-10 text-amber-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-        </svg>
+      <div class="empty-icon-box bg-warning/15 text-warning mb-3">
+        <DIcon name="bell" :size="24" />
       </div>
-      <p class="text-lg font-semibold text-slate-700 dark:text-slate-200 mb-1">No Bill Reminders</p>
-      <p class="text-sm text-slate-500 dark:text-slate-400">Never miss a payment again</p>
+      <p class="text-base font-semibold text-ink mb-1">
+        {{ t.reminders.emptyTitle }}
+      </p>
+      <p class="text-xs text-muted">
+        {{ t.reminders.emptyDesc }}
+      </p>
     </div>
 
-    <div v-else-if="loading" class="space-y-3">
-      <div v-for="i in 3" :key="i" class="h-20 bg-gradient-to-r from-gray-100 via-gray-50 to-gray-100 dark:from-gray-700 dark:via-gray-600 dark:to-gray-700 rounded-xl animate-pulse" />
+    <div v-else-if="loading" class="space-y-2.5">
+      <div v-for="i in 3" :key="i" class="h-20 bg-pill border border-rule/60 rounded-2xl animate-pulse" />
     </div>
 
-    <div v-else class="space-y-3">
+    <div v-else class="space-y-2.5">
       <DBillReminderCard
         v-for="reminder in reminders"
         :key="reminder.id"
@@ -27,11 +29,14 @@
 
 <script setup lang="ts">
 import type { BillReminder } from '~modules/reminders/domain/entities/BillReminder'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
 import DBillReminderCard from '../molecules/DBillReminderCard.vue'
+import { useLocale } from '~shared/composables/useLocale'
 
 interface Props { reminders: BillReminder[]; loading?: boolean }
-const props = withDefaults(defineProps<Props>(), { loading: false })
+withDefaults(defineProps<Props>(), { loading: false })
 const emit = defineEmits<{ toggleActive: [id: string, isActive: boolean] }>()
 
+const { t } = useLocale()
 const handleToggleActive = (id: string, isActive: boolean) => emit('toggleActive', id, isActive)
 </script>

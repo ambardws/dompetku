@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import type { RecurringTransactionRepository } from '../../domain/repositories/RecurringTransactionRepository'
 import type { RecurringTransaction } from '../../domain/entities/RecurringTransaction'
+import { isUuid } from '../../../shared/utils/uuid'
 
 export class SupabaseRecurringTransactionRepository implements RecurringTransactionRepository {
   constructor(private supabase: SupabaseClient) {}
@@ -21,8 +22,8 @@ export class SupabaseRecurringTransactionRepository implements RecurringTransact
       updated_at: transaction.updatedAt.toISOString()
     }
 
-    // Only include id if it's a valid UUID (not empty string)
-    if (transaction.id && transaction.id.trim() !== '') {
+    // Only include id if it's a valid UUID (otherwise let Postgres gen_random_uuid())
+    if (isUuid(transaction.id)) {
       insertData.id = transaction.id
     }
 

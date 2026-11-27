@@ -6,10 +6,10 @@
         <button
           type="button"
           @click="router.push('/transactions')"
-          class="w-9 h-9 rounded-full bg-tray hover:bg-tray-hover text-ink-2 flex items-center justify-center transition-colors focus-ring"
+          class="icon-btn rounded-full bg-tray hover:bg-tray-hover text-ink-2"
           :aria-label="t.common.back"
         >
-          <DIcon name="back" :size="18" />
+          <DIcon name="back" :size="16" />
         </button>
         <div>
           <h1 class="text-2xl font-bold tracking-tight text-ink">{{ t.recurring.title }}</h1>
@@ -20,9 +20,9 @@
       <button
         type="button"
         @click="openCreate"
-        class="btn btn-primary text-xs self-start sm:self-auto"
+        class="btn btn-primary self-start sm:self-auto"
       >
-        <DIcon name="plus" :size="15" weight="bold" />
+        <DIcon name="plus" :size="16" weight="bold" />
         <span>{{ t.recurring.addButton }}</span>
       </button>
     </div>
@@ -42,7 +42,7 @@
         v-if="showForm"
         role="dialog"
         aria-modal="true"
-        class="fixed inset-0 z-modal flex items-center justify-center p-4 bg-ink/40 dark:bg-black/65"
+        class="fixed inset-0 z-modal flex items-center justify-center p-4 overlay-backdrop"
         @click.self="closeForm"
       >
         <div class="bg-pill rounded-3xl border border-rule shadow-popover w-full max-w-md p-6 max-h-[90dvh] overflow-y-auto space-y-4">
@@ -53,7 +53,7 @@
             <button
               type="button"
               @click="closeForm"
-              class="p-1.5 rounded-full bg-tray text-muted hover:text-ink transition-colors focus-ring"
+              class="icon-btn rounded-full bg-tray hover:bg-tray-hover text-muted hover:text-ink"
               :aria-label="t.common.close"
             >
               <DIcon name="close" :size="16" />

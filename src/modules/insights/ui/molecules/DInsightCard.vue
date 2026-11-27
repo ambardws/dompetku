@@ -2,7 +2,7 @@
   <div class="surface-pill p-4 transition-shadow duration-200 hover:shadow-pill-hover">
     <div class="flex items-start gap-3.5">
       <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" :class="iconBoxClass">
-        <DIcon :name="iconName" :size="18" weight="duotone" />
+        <DIcon :name="iconName" :size="20" weight="duotone" />
       </div>
 
       <div class="flex-1 min-w-0 space-y-1">
@@ -20,7 +20,7 @@
         <p class="text-xs text-ink-2 leading-relaxed">{{ insight.description }}</p>
 
         <div v-if="insight.trend" class="inline-flex items-center gap-1 pt-1 text-xs font-semibold" :class="trendClass">
-          <DIcon :name="trendIcon" :size="13" weight="bold" />
+          <DIcon :name="trendIcon" :size="12" weight="bold" />
           <span>{{ trendText }}</span>
         </div>
       </div>
@@ -42,15 +42,15 @@ const props = defineProps<Props>()
 const { t } = useLocale()
 
 const iconBoxClass = computed(() => {
-  if (props.insight.severity === 'critical') return 'bg-expense/12 text-expense'
-  if (props.insight.severity === 'warning') return 'bg-warning/12 text-warning'
-  return 'bg-accent/12 text-accent'
+  if (props.insight.severity === 'critical') return 'bg-expense/15 text-expense'
+  if (props.insight.severity === 'warning') return 'bg-warning/15 text-warning'
+  return 'bg-accent/15 text-accent'
 })
 
 const badgeClass = computed(() => {
-  if (props.insight.severity === 'critical') return 'bg-expense/12 text-expense'
-  if (props.insight.severity === 'warning') return 'bg-warning/12 text-warning'
-  return 'bg-accent/12 text-accent'
+  if (props.insight.severity === 'critical') return 'bg-expense/15 text-expense'
+  if (props.insight.severity === 'warning') return 'bg-warning/15 text-warning'
+  return 'bg-accent/15 text-accent'
 })
 
 const iconName = computed(() => {

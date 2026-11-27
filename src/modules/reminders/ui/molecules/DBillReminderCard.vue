@@ -1,38 +1,53 @@
 <template>
-  <div class="bg-white dark:bg-slate-800 rounded-xl border p-4" :class="cardClasses">
-    <div class="flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-lg flex items-center justify-center" :class="iconBgClass">
-          <svg class="w-5 h-5" :class="iconColorClass" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-          </svg>
+  <div class="surface-pill p-4 transition-colors" :class="cardClasses">
+    <div class="flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" :class="iconBoxClass">
+          <DIcon name="bell" :size="20" />
         </div>
-        <div>
-          <p class="font-semibold text-slate-800 dark:text-white">{{ reminder.title }}</p>
-          <p class="text-sm" :class="dueDateColorClass">
+        <div class="min-w-0">
+          <p class="font-semibold text-sm text-ink truncate">{{ reminder.title }}</p>
+          <p class="text-xs mt-0.5 tabular-nums" :class="dueDateColorClass">
             {{ dueDateText }}
           </p>
         </div>
       </div>
-      <div class="text-right">
-        <p class="font-bold text-slate-800 dark:text-white">{{ formatCurrency(reminder.amount) }}</p>
-        <label class="relative inline-flex items-center cursor-pointer mt-1">
-          <input type="checkbox" :checked="reminder.isActive" @change="toggleActive" class="sr-only peer">
-          <div class="w-9 h-5 bg-gray-200 peer-focus:outline-none rounded-full peer dark:bg-gray-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-primary-600"></div>
+
+      <div class="text-right shrink-0">
+        <p class="font-mono font-bold text-sm text-ink tabular-nums">
+          {{ formatMoney(reminder.amount) }}
+        </p>
+        <label class="relative inline-flex items-center cursor-pointer mt-1.5">
+          <input
+            type="checkbox"
+            :checked="reminder.isActive"
+            class="sr-only peer"
+            @change="toggleActive"
+          />
+          <div
+            class="w-9 h-5 bg-rule peer-focus-visible:ring-2 peer-focus-visible:ring-accent rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-status after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent-strong"
+          />
         </label>
       </div>
     </div>
-    <div v-if="reminder.notes" class="mt-2 text-sm text-slate-500 dark:text-slate-400">{{ reminder.notes }}</div>
+
+    <div v-if="reminder.notes" class="mt-2.5 text-xs text-muted border-t border-rule/60 pt-2">
+      {{ reminder.notes }}
+    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue'
 import type { BillReminder } from '~modules/reminders/domain/entities/BillReminder'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
+import { useLocale } from '~shared/composables/useLocale'
 
 interface Props { reminder: BillReminder }
 const props = defineProps<Props>()
 const emit = defineEmits<{ toggleActive: [id: string, isActive: boolean] }>()
+
+const { locale, formatMoney } = useLocale()
 
 const daysUntilDue = computed(() => {
   const today = new Date()
@@ -42,6 +57,12 @@ const daysUntilDue = computed(() => {
 
 const dueDateText = computed(() => {
   const days = daysUntilDue.value
+  if (locale.value === 'id') {
+    if (days < 0) return `Terlambat ${Math.abs(days)} hari`
+    if (days === 0) return 'Jatuh tempo hari ini'
+    if (days === 1) return 'Jatuh tempo besok'
+    return `Jatuh tempo dalam ${days} hari`
+  }
   if (days < 0) return `${Math.abs(days)} days overdue`
   if (days === 0) return 'Due today'
   if (days === 1) return 'Due tomorrow'
@@ -50,33 +71,24 @@ const dueDateText = computed(() => {
 
 const dueDateColorClass = computed(() => {
   const days = daysUntilDue.value
-  if (days < 0) return 'text-red-600 dark:text-red-400 font-semibold'
-  if (days <= 3) return 'text-amber-600 dark:text-amber-400'
-  return 'text-slate-500 dark:text-slate-400'
+  if (days < 0) return 'text-expense font-semibold'
+  if (days <= 3) return 'text-warning font-medium'
+  return 'text-muted'
 })
 
 const cardClasses = computed(() => {
   const days = daysUntilDue.value
-  if (days < 0) return 'border-red-200 dark:border-red-800 bg-red-50/50 dark:bg-red-900/10'
-  if (days <= 3) return 'border-amber-200 dark:border-amber-800'
-  return 'border-slate-200 dark:border-slate-700'
+  if (days < 0) return '!border-expense/40'
+  if (days <= 3) return '!border-warning/40'
+  return ''
 })
 
-const iconBgClass = computed(() => {
+const iconBoxClass = computed(() => {
   const days = daysUntilDue.value
-  if (days < 0) return 'bg-red-100 dark:bg-red-900/30'
-  if (days <= 3) return 'bg-amber-100 dark:bg-amber-900/30'
-  return 'bg-slate-100 dark:bg-slate-700'
+  if (days < 0) return 'bg-expense/15 text-expense'
+  if (days <= 3) return 'bg-warning/15 text-warning'
+  return 'bg-tray text-ink-2'
 })
-
-const iconColorClass = computed(() => {
-  const days = daysUntilDue.value
-  if (days < 0) return 'text-red-600 dark:text-red-400'
-  if (days <= 3) return 'text-amber-600 dark:text-amber-400'
-  return 'text-slate-600 dark:text-slate-400'
-})
-
-const formatCurrency = (amount: number) => new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 }).format(amount)
 
 const toggleActive = () => emit('toggleActive', props.reminder.id, !props.reminder.isActive)
 </script>

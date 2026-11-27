@@ -1,18 +1,20 @@
 <template>
   <div class="space-y-2">
     <div class="flex items-center justify-between text-sm">
-      <span class="font-medium text-gray-700">{{ categoryName }}</span>
-      <span class="text-gray-600">{{ formatAmount(spent) }} / {{ formatAmount(budget) }}</span>
+      <span class="font-semibold text-ink">{{ categoryName }}</span>
+      <span class="text-ink-2 font-mono text-xs tabular-nums">
+        {{ formatAmount(spent) }} / {{ formatAmount(budget) }}
+      </span>
     </div>
 
     <!-- Progress Bar -->
-    <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+    <div class="w-full bg-rule/60 rounded-full h-2.5 overflow-hidden">
       <div
         :class="[
-          'h-full transition-all duration-500 ease-out',
-          status === 'safe' ? 'bg-green-500' :
-          status === 'warning' ? 'bg-yellow-500' :
-          'bg-red-500'
+          'h-full rounded-full transition-all duration-500 ease-out',
+          status === 'safe' ? 'bg-income' :
+          status === 'warning' ? 'bg-warning' :
+          'bg-expense'
         ]"
         :style="{ width: `${Math.min(percentage, 100)}%` }"
       />
@@ -22,22 +24,26 @@
     <div class="flex items-center justify-between text-xs">
       <span
         :class="[
-          'font-medium',
-          status === 'safe' ? 'text-green-600' :
-          status === 'warning' ? 'text-yellow-600' :
-          'text-red-600'
+          'font-semibold tabular-nums',
+          status === 'safe' ? 'text-income' :
+          status === 'warning' ? 'text-warning' :
+          'text-expense'
         ]"
       >
-        {{ percentage }}% used
-        <span v-if="status === 'warning'"> - Approaching limit!</span>
-        <span v-else-if="status === 'exceeded'"> - Budget exceeded!</span>
+        {{ percentage }}% {{ locale === 'id' ? 'terpakai' : 'used' }}
+        <span v-if="status === 'warning'"> · {{ locale === 'id' ? 'Mendekati batas' : 'Approaching limit' }}</span>
+        <span v-else-if="status === 'exceeded'"> · {{ locale === 'id' ? 'Melebihi anggaran' : 'Budget exceeded' }}</span>
       </span>
-      <span class="text-gray-500">{{ formatAmount(remaining) }} left</span>
+      <span class="text-muted font-mono tabular-nums">
+        {{ formatAmount(remaining) }} {{ locale === 'id' ? 'sisa' : 'left' }}
+      </span>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { useLocale } from '~shared/composables/useLocale'
+
 interface Props {
   categoryName: string
   budget: number
@@ -48,6 +54,7 @@ interface Props {
 }
 
 defineProps<Props>()
+const { locale } = useLocale()
 
 const formatAmount = (amount: number): string => {
   return Math.abs(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
