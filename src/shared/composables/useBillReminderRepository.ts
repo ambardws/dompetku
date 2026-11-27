@@ -1,8 +1,4 @@
-import { useSupabaseClient } from '#imports'
-import { SupabaseBillReminderRepository } from '~modules/reminders/infrastructure/SupabaseBillReminderRepository'
+import { useRepositories } from './useRepositories'
 
-export function useBillReminderRepository() {
-  const supabase = useSupabaseClient()
-  const repository = new SupabaseBillReminderRepository(supabase)
-  return { repository }
-}
+/** @deprecated Prefer `useRepositories().reminders` */
+export const useBillReminderRepository = () => ({ repository: useRepositories().reminders })

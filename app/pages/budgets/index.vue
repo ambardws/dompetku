@@ -1,121 +1,106 @@
 <template>
-  <div class="bg-gray-100 dark:bg-gray-950 pb-16 transition-colors">
-    <div class="max-w-3xl mx-auto bg-white dark:bg-gray-900 min-h-screen shadow-xl px-4 py-6 sm:py-8 pb-24">
-      <!-- Page Header -->
-      <DPageHeader
-        title="Budgets"
-        subtitle="Set and monitor your expense budgets"
-        icon="wallet"
-        :user-email="user?.email"
-        :show-back-button="true"
-        @back="handleBack"
-      >
-        <template #actions-menu>
-          <DActionsMenu
-            :show-export="false"
-            @manage-categories="router.push('/categories')"
-            @manage-budgets="() => {}"
-            @link-bot="() => {}"
-            @logout="handleLogout"
-          />
-        </template>
-        <template #notification>
-          <DNotificationBell />
-        </template>
-        <template #dark-mode-toggle>
-          <DDarkModeToggle :is-dark="isDark" @toggle="toggle" />
-        </template>
-      </DPageHeader>
+  <div class="space-y-6 animate-fade-in">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-ink">{{ t.budgets.title }}</h1>
+        <p class="text-xs text-muted mt-1">{{ t.budgets.subtitle }}</p>
+      </div>
+      <div class="w-full sm:w-64">
+        <DPeriodSelector v-model="currentPeriod" />
+      </div>
+    </div>
 
-      <!-- Period Selector -->
-      <div class="mb-5 flex">
-        <DPeriodSelector
-          v-model="currentPeriod"
-        />
+    <!-- Overall Summary Tray -->
+    <section class="surface-tray space-y-4">
+      <div class="flex items-center justify-between px-1">
+        <div>
+          <h2 class="text-sm font-bold text-ink">{{ t.budgets.summaryTitle }}</h2>
+          <p class="text-xs text-muted mt-0.5 capitalize">{{ currentMonthLabel }}</p>
+        </div>
+        <span
+          class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold tabular-nums"
+          :class="overallPercentage >= 100
+            ? 'bg-expense/12 text-expense'
+            : overallPercentage >= 80
+              ? 'bg-warning/12 text-warning'
+              : 'bg-accent/12 text-accent'"
+        >
+          <DIcon :name="overallPercentage >= 80 ? 'warning' : 'check'" :size="13" weight="bold" />
+          <span>{{ overallPercentage }}%</span>
+        </span>
       </div>
 
-      <!-- Overall Budget Summary -->
-      <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-5 mb-5 shadow-sm">
-        <div class="flex items-center gap-2 mb-4">
-          <div class="w-10 h-10 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
-            <svg class="w-5 h-5 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-            </svg>
-          </div>
-          <div>
-            <h2 class="text-lg font-bold text-gray-900 dark:text-white">Budget Summary</h2>
-            <p class="text-sm text-gray-500 dark:text-gray-400">{{ currentMonthName }}</p>
-          </div>
-        </div>
-
-        <div v-if="isLoadingBudgets" class="animate-pulse">
-          <div class="h-8 bg-gray-100 dark:bg-gray-700 rounded w-1/3 mb-3"></div>
-          <div class="h-16 bg-gray-100 dark:bg-gray-700 rounded"></div>
-        </div>
-
-        <div v-else class="space-y-3">
-          <!-- Stats Grid -->
-          <div class="grid grid-cols-3 gap-3">
-            <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3 text-center">
-              <p class="text-xs text-gray-600 dark:text-gray-400 mb-1">Total</p>
-              <p class="text-base font-bold text-gray-900 dark:text-white">
-                {{ formatCurrencyCompact(totalBudget) }}
-              </p>
-            </div>
-            <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3 text-center">
-              <p class="text-xs text-gray-600 dark:text-gray-400 mb-1">Digunakan</p>
-              <p class="text-base font-bold text-gray-900 dark:text-white">
-                {{ formatCurrencyCompact(totalSpent) }}
-              </p>
-            </div>
-            <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-3 text-center">
-              <p class="text-xs text-gray-600 dark:text-gray-400 mb-1">Sisa</p>
-              <p class="text-base font-bold" :class="totalRemaining >= 0 ? 'text-gray-900 dark:text-white' : 'text-red-600 dark:text-red-400'">
-                {{ formatCurrencyCompact(Math.abs(totalRemaining)) }}
-              </p>
-            </div>
-          </div>
-
-          <!-- Overall Progress -->
-          <div class="bg-gray-50 dark:bg-gray-700/50 rounded-lg p-4">
-            <div class="flex items-center justify-between text-sm mb-2">
-              <span class="text-gray-700 dark:text-gray-300">Overall Progress</span>
-              <span class="font-bold text-gray-900 dark:text-white">{{ overallPercentage }}%</span>
-            </div>
-            <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-3">
-              <div
-                class="h-full rounded-full transition-all duration-500 bg-blue-500"
-                :style="{ width: `${Math.min(overallPercentage, 100)}%` }"
-              />
-            </div>
-            <div v-if="overallPercentage >= 100" class="mt-2 text-xs text-red-600 dark:text-red-400 font-medium">
-              ⚠️ Budget exceeded
-            </div>
-            <div v-else-if="overallPercentage >= 80" class="mt-2 text-xs text-yellow-600 dark:text-yellow-400 font-medium">
-              ⚠️ Approaching budget limit
-            </div>
-            <div v-else class="mt-2 text-xs text-green-600 dark:text-green-400 font-medium">
-              ✅ Budget usage is safe
-            </div>
-          </div>
-        </div>
+      <div v-if="isLoadingBudgets" class="grid grid-cols-3 gap-3">
+        <div v-for="i in 3" :key="i" class="h-20 rounded-2xl bg-pill animate-pulse" />
       </div>
 
-      <!-- Two Column Layout -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <!-- Left: Set Budget Form -->
-        <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 sm:p-5">
-          <div class="flex items-center gap-2.5 mb-4">
-            <div class="w-8 h-8 bg-blue-100 dark:bg-blue-900/30 rounded-lg flex items-center justify-center">
-              <svg class="w-4 h-4 text-blue-600 dark:text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0h-6M6 12h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v4a2 2 0 002 2z" />
-              </svg>
-            </div>
-            <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-              {{ selectedBudget ? 'Edit Budget' : 'Set New Budget' }}
-            </h2>
+      <template v-else>
+        <div class="grid grid-cols-3 gap-3">
+          <div class="surface-pill p-3.5">
+            <p class="text-[11px] text-muted">{{ t.budgets.total }}</p>
+            <p class="text-base sm:text-lg font-bold text-ink tabular-nums mt-1 truncate">
+              {{ formatMoneyCompact(totalBudget) }}
+            </p>
           </div>
+          <div class="surface-pill p-3.5">
+            <p class="text-[11px] text-muted">{{ t.budgets.spent }}</p>
+            <p class="text-base sm:text-lg font-bold text-ink tabular-nums mt-1 truncate">
+              {{ formatMoneyCompact(totalSpent) }}
+            </p>
+          </div>
+          <div class="surface-pill p-3.5">
+            <p class="text-[11px] text-muted">
+              {{ totalRemaining >= 0 ? t.budgets.remaining : t.budgets.over }}
+            </p>
+            <p
+              class="text-base sm:text-lg font-bold tabular-nums mt-1 truncate"
+              :class="totalRemaining >= 0 ? 'text-accent' : 'text-expense'"
+            >
+              {{ formatMoneyCompact(Math.abs(totalRemaining)) }}
+            </p>
+          </div>
+        </div>
 
+        <div class="surface-pill p-4 space-y-2">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-medium text-ink-2">{{ t.budgets.overallProgress }}</span>
+            <span class="font-bold text-ink tabular-nums">{{ overallPercentage }}%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-tray overflow-hidden">
+            <div
+              class="h-full rounded-full transition-all duration-500"
+              :class="overallPercentage >= 100 ? 'bg-expense' : overallPercentage >= 80 ? 'bg-warning' : 'bg-accent'"
+              :style="{ width: `${Math.min(overallPercentage, 100)}%` }"
+            />
+          </div>
+          <p
+            class="text-xs font-medium flex items-center gap-1.5 pt-0.5"
+            :class="overallPercentage >= 100 ? 'text-expense' : overallPercentage >= 80 ? 'text-warning' : 'text-accent'"
+          >
+            <DIcon :name="overallPercentage >= 80 ? 'warning' : 'check-circle'" :size="14" weight="fill" />
+            <span>
+              {{
+                overallPercentage >= 100
+                  ? t.budgets.statusExceeded
+                  : overallPercentage >= 80
+                    ? t.budgets.statusWarning
+                    : t.budgets.statusSafe
+              }}
+            </span>
+          </p>
+        </div>
+      </template>
+    </section>
+
+    <!-- Asymmetric 2-Column Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Set/Edit Budget Form -->
+      <section class="lg:col-span-5 surface-tray space-y-3">
+        <h2 class="text-sm font-bold text-ink px-1">
+          {{ selectedBudget ? t.budgets.editBudget : t.budgets.setNew }}
+        </h2>
+        <div class="surface-pill p-5">
           <DBudgetForm
             :categories="categories"
             :budget="selectedBudget"
@@ -125,234 +110,124 @@
           />
         </div>
 
-        <!-- Right: Budget List -->
-        <div class="space-y-4">
-          <!-- Budgets List Card -->
-          <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-            <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700">
-              <div class="flex items-center justify-between">
-                <div class="flex items-center gap-2.5">
-                  <div class="w-8 h-8 bg-green-100 dark:bg-green-900/30 rounded-lg flex items-center justify-center">
-                    <svg class="w-4 h-4 text-green-600 dark:text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 002 5m-6 9l2 2 4-4" />
-                    </svg>
-                  </div>
-                  <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-                    Budget List
-                  </h2>
-                </div>
-                <span class="text-xs text-gray-500 dark:text-gray-400 bg-gray-100 dark:bg-gray-700 px-2 py-1 rounded-full">
-                  {{ budgetsWithStatus.length }} budget
-                </span>
-              </div>
-            </div>
-
-            <div class="p-4">
-              <!-- Empty State -->
-              <div v-if="!isLoadingBudgets && budgetsWithStatus.length === 0" class="text-center py-10">
-                <div class="w-20 h-20 mx-auto mb-4 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center">
-                  <svg class="w-10 h-10 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
-                  </svg>
-                </div>
-                <h3 class="text-base font-semibold text-gray-700 dark:text-gray-300 mb-1">
-                  No budgets yet
-                </h3>
-                <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">
-                  Set budgets to control your monthly expenses
-                </p>
-                <div class="inline-flex items-center gap-2 text-sm text-blue-600 dark:text-blue-400">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                  <span>Select a category and enter budget amount</span>
-                </div>
-              </div>
-
-              <!-- Loading State -->
-              <div v-else-if="isLoadingBudgets" class="space-y-3">
-                <div v-for="i in 3" :key="i" class="animate-pulse">
-                  <div class="h-24 bg-gray-100 dark:bg-gray-700 rounded-lg"></div>
-                </div>
-              </div>
-
-              <!-- Budget List -->
-              <div v-else class="space-y-3">
-                <DBudgetCard
-                  v-for="item in budgetsWithStatus"
-                  :key="item.budget.id"
-                  :category="item.category"
-                  :budget="item.budget"
-                  :budget-status="item.budgetStatus"
-                  @edit="selectBudget(item.budget)"
-                  @delete="handleDeleteBudgetWithId(item.budget.id)"
-                />
-              </div>
-            </div>
+        <div class="surface-pill p-4 flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-accent/12 text-accent flex items-center justify-center shrink-0">
+            <DIcon name="lightbulb" :size="18" weight="duotone" />
           </div>
-
-          <!-- Budget Tips -->
-          <div class="bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-900/20 dark:to-orange-900/20 rounded-xl border border-amber-200 dark:border-amber-800 p-4">
-            <div class="flex items-start gap-3">
-              <div class="w-10 h-10 bg-amber-100 dark:bg-amber-900/50 rounded-lg flex items-center justify-center flex-shrink-0">
-                <svg class="w-5 h-5 text-amber-600 dark:text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z" />
-                </svg>
-              </div>
-              <div>
-                <h3 class="text-sm font-semibold text-amber-900 dark:text-amber-100 mb-1">
-                  Budget Tips
-                </h3>
-                <p class="text-xs text-amber-800 dark:text-amber-200 leading-relaxed">
-                  Set maximum budget of 50-70% of your income for main expense categories. Allocate the rest for savings and investments.
-                </p>
-              </div>
-            </div>
+          <div>
+            <h3 class="text-xs font-bold text-ink">{{ t.budgets.tipTitle }}</h3>
+            <p class="text-xs text-muted mt-1 leading-relaxed">{{ t.budgets.tipDesc }}</p>
           </div>
         </div>
-      </div>
+      </section>
+
+      <!-- Right: Budget Cards List -->
+      <section class="lg:col-span-7 surface-tray space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <h2 class="text-sm font-bold text-ink">{{ t.budgets.listTitle }}</h2>
+          <span class="px-2.5 py-0.5 rounded-full bg-pill text-xs font-bold text-muted tabular-nums">
+            {{ budgetsWithStatus.length }}
+          </span>
+        </div>
+
+        <div v-if="isLoadingBudgets" class="space-y-3">
+          <div v-for="i in 3" :key="i" class="h-32 rounded-2xl bg-pill animate-pulse" />
+        </div>
+
+        <div v-else-if="budgetsWithStatus.length === 0" class="surface-pill py-12 px-6 text-center space-y-2.5">
+          <div class="w-11 h-11 mx-auto rounded-2xl bg-tray text-muted flex items-center justify-center">
+            <DIcon name="pie" :size="20" />
+          </div>
+          <h3 class="text-sm font-bold text-ink">{{ t.budgets.emptyTitle }}</h3>
+          <p class="text-xs text-muted">{{ t.budgets.emptyDesc }}</p>
+          <p class="text-xs text-accent font-semibold pt-1">{{ t.budgets.emptyHint }}</p>
+        </div>
+
+        <div v-else class="space-y-3">
+          <DBudgetCard
+            v-for="item in budgetsWithStatus"
+            :key="item.budget.id"
+            :category="item.category"
+            :budget="item.budget"
+            :budget-status="item.budgetStatus"
+            @edit="selectedBudget = item.budget"
+            @delete="handleDeleteBudgetWithId(item.budget.id)"
+          />
+        </div>
+      </section>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { useToast } from '~shared/composables/useToast'
-import { useDarkMode } from '~shared/composables/useDarkMode'
-import { useAuth } from '~shared/composables/useAuth'
-import { useSharedHeader } from '~shared/composables/useSharedHeader'
-import { useCategoryRepository } from '~shared/composables/useCategoryRepository'
-import { useBudgetRepository } from '~shared/composables/useBudgetRepository'
-import { useTransactionRepository } from '~shared/composables/useTransactionRepository'
-import { useTransactionRealtime } from '~shared/composables/useTransactionRealtime'
 import { SetBudgetUseCase } from '~modules/budgets/application/use-cases/SetBudgetUseCase'
 import { GetBudgetStatusUseCase } from '~modules/budgets/application/use-cases/GetBudgetStatusUseCase'
-import type { Budget } from '~modules/budgets/domain/entities/Budget'
+import type { Budget, BudgetStatus } from '~modules/budgets/domain/entities/Budget'
 import type { Category } from '~modules/categories/domain/entities/Category'
 import type { PeriodValue } from '~modules/analytics/ui/molecules/DPeriodSelector.vue'
-
-// Explicit imports for components
+import { useAuth } from '~shared/composables/useAuth'
+import { useLocale } from '~shared/composables/useLocale'
+import { useToast } from '~shared/composables/useToast'
+import { useRepositories } from '~shared/composables/useRepositories'
+import { useTransactionLedger } from '~shared/composables/useTransactionLedger'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
 import DBudgetForm from '~modules/budgets/ui/molecules/DBudgetForm.vue'
 import DBudgetCard from '~modules/budgets/ui/molecules/DBudgetCard.vue'
 import DPeriodSelector from '~modules/analytics/ui/molecules/DPeriodSelector.vue'
-import DPageHeader from '~shared/ui/organisms/DPageHeader.vue'
-import DActionsMenu from '~shared/ui/molecules/DActionsMenu.vue'
-import DNotificationBell from '~shared/ui/molecules/DNotificationBell.vue'
-import DDarkModeToggle from '~shared/ui/atoms/DDarkModeToggle.vue'
 
-// Add auth middleware
-definePageMeta({
-  middleware: [
-    async function (to, from) {
-      // Only run on client-side to avoid SSR issues
-      if (process.server) {
-        return
-      }
+useHead({ title: 'Anggaran' })
 
-      try {
-        const { user, init } = useAuth()
-
-        // Initialize auth session if not already loaded
-        if (!user.value) {
-          await init()
-        }
-
-        // Check if user is authenticated
-        if (!user.value) {
-          return navigateTo('/login')
-        }
-      } catch (error) {
-        return navigateTo('/login')
-      }
-    }
-  ]
-})
-
-const router = useRouter()
-const toast = useToast()
-const { isDark, toggle } = useDarkMode()
 const { user } = useAuth()
-const { handleLogout } = useSharedHeader()
+const { t, formatMoneyCompact, formatMonth } = useLocale()
+const toast = useToast()
+const repos = useRepositories()
+const { ensureRealtime } = useTransactionLedger()
 
-// Repositories
-const categoryRepository = useCategoryRepository()
-const budgetRepository = useBudgetRepository()
-const transactionRepository = useTransactionRepository()
-const { subscribe: subscribeToTransactions } = useTransactionRealtime()
+const setBudgetUseCase = new SetBudgetUseCase(repos.budgets)
+const getBudgetStatusUseCase = new GetBudgetStatusUseCase(repos.budgets, repos.transactions, repos.categories)
 
-// Use cases
-const setBudgetUseCase = new SetBudgetUseCase(budgetRepository)
-const getBudgetStatusUseCase = new GetBudgetStatusUseCase(budgetRepository, transactionRepository, categoryRepository)
-
-// State
 const categories = ref<Category[]>([])
 const budgets = ref<Budget[]>([])
-const budgetsWithStatus = ref<Array<{
-  budget: Budget
-  category: Category
-  budgetStatus: any
-}>>([])
+const budgetsWithStatus = ref<Array<{ budget: Budget; category: Category; budgetStatus: BudgetStatus }>>([])
 const selectedBudget = ref<Budget | undefined>(undefined)
 const isLoadingBudgets = ref(true)
 const isSubmitting = ref(false)
 const currentPeriod = ref<PeriodValue>({
   from: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-  to: new Date(),
+  to: new Date()
 })
 
-// Computed
-const totalBudget = computed(() =>
-  budgets.value.reduce((sum, b) => sum + b.amount, 0)
-)
-
-const totalSpent = computed(() =>
-  budgetsWithStatus.value.reduce((sum, item) => sum + item.budgetStatus.spent, 0)
-)
-
+const totalBudget = computed(() => budgets.value.reduce((sum, b) => sum + b.amount, 0))
+const totalSpent = computed(() => budgetsWithStatus.value.reduce((sum, item) => sum + item.budgetStatus.spent, 0))
 const totalRemaining = computed(() => totalBudget.value - totalSpent.value)
+const overallPercentage = computed(() =>
+  totalBudget.value === 0 ? 0 : Math.round((totalSpent.value / totalBudget.value) * 100)
+)
+const currentMonthLabel = computed(() => formatMonth(currentPeriod.value.from))
 
-const overallPercentage = computed(() => {
-  if (totalBudget.value === 0) return 0
-  return Math.round((totalSpent.value / totalBudget.value) * 100)
-})
-
-const currentMonthName = computed(() => {
-  const months = ['January', 'February', 'March', 'April', 'May', 'June',
-                   'July', 'August', 'September', 'October', 'November', 'December']
-  return months[new Date().getMonth()]
-})
-
-// Methods
 async function loadCategories() {
+  if (!user.value?.id) return
   try {
-    categories.value = await categoryRepository.getByUserId(user.value!.id)
-  } catch (error: any) {
-    toast.error('Failed to load categories: ' + error.message)
+    categories.value = await repos.categories.getByUserId(user.value.id)
+  } catch {
+    toast.error(t.value.categories.loadError)
   }
 }
 
 async function loadBudgets() {
-  if (!user.value) return
-
+  if (!user.value?.id) return
   isLoadingBudgets.value = true
   try {
-    // Get all budgets
-    budgets.value = await budgetRepository.getByUserId(user.value.id)
+    budgets.value = await repos.budgets.getByUserId(user.value.id)
 
-    // Calculate date range for current month
-    const now = new Date()
-    const startDate = new Date(now.getFullYear(), now.getMonth(), 1)
-    const endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999) // End of last day
+    const startDate = new Date(currentPeriod.value.from.getFullYear(), currentPeriod.value.from.getMonth(), 1)
+    const endDate = new Date(currentPeriod.value.from.getFullYear(), currentPeriod.value.from.getMonth() + 1, 0, 23, 59, 59, 999)
 
-    // Get budget status for each budget
     const items = await Promise.all(
       budgets.value.map(async (budget) => {
-        // Find category
         const category = categories.value.find(c => c.id === budget.categoryId)
         if (!category) return null
-
-        // Get budget status
         try {
           const budgetStatus = await getBudgetStatusUseCase.execute({
             userId: user.value!.id,
@@ -360,26 +235,23 @@ async function loadBudgets() {
             startDate,
             endDate
           })
-
           return { budget, category, budgetStatus }
-        } catch (error) {
-          console.error(`Error getting budget status for ${budget.id}:`, error)
+        } catch {
           return null
         }
       })
     )
 
-    budgetsWithStatus.value = items.filter(item => item !== null)
-  } catch (error: any) {
-    toast.error('Failed to load budgets: ' + error.message)
+    budgetsWithStatus.value = items.filter((item): item is NonNullable<typeof item> => item !== null)
+  } catch {
+    toast.error(t.value.budgets.loadError)
   } finally {
     isLoadingBudgets.value = false
   }
 }
 
 async function handleSubmitBudget(data: { categoryId: string; amount: number }) {
-  if (!user.value) return
-
+  if (!user.value?.id) return
   isSubmitting.value = true
   try {
     await setBudgetUseCase.execute({
@@ -387,99 +259,40 @@ async function handleSubmitBudget(data: { categoryId: string; amount: number }) 
       categoryId: data.categoryId,
       amount: data.amount
     })
-
-    toast.success(selectedBudget.value ? 'Budget updated successfully' : 'Budget set successfully')
+    toast.success(selectedBudget.value ? t.value.budgets.updatedSuccess : t.value.budgets.createdSuccess)
     selectedBudget.value = undefined
-
-    // Reload budgets
     await loadBudgets()
-  } catch (error: any) {
-    toast.error('Failed to save budget: ' + error.message)
+  } catch {
+    toast.error(t.value.budgets.saveError)
   } finally {
     isSubmitting.value = false
   }
 }
 
 async function handleDeleteBudget() {
-  if (!selectedBudget.value || !user.value) return
-
-  isSubmitting.value = true
-  try {
-    await budgetRepository.delete(selectedBudget.value.id)
-    toast.success('Budget deleted successfully')
-    selectedBudget.value = undefined
-    await loadBudgets()
-  } catch (error: any) {
-    toast.error('Failed to delete budget: ' + error.message)
-  } finally {
-    isSubmitting.value = false
-  }
+  if (!selectedBudget.value) return
+  await handleDeleteBudgetWithId(selectedBudget.value.id)
+  selectedBudget.value = undefined
 }
 
 async function handleDeleteBudgetWithId(budgetId: string) {
-  if (!user.value) return
-
+  if (!user.value?.id) return
   try {
-    await budgetRepository.delete(budgetId)
-    toast.success('Budget deleted successfully')
+    await repos.budgets.delete(budgetId)
+    toast.success(t.value.budgets.deletedSuccess)
     await loadBudgets()
-  } catch (error: any) {
-    toast.error('Failed to delete budget: ' + error.message)
+  } catch {
+    toast.error(t.value.budgets.deleteError)
   }
 }
 
-function selectBudget(budget: Budget) {
-  selectedBudget.value = budget
-}
+watch(currentPeriod, loadBudgets, { deep: true })
 
-function handleBack() {
-  router.push('/')
-}
-
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0
-  }).format(amount)
-}
-
-function formatCurrencyCompact(amount: number): string {
-  if (amount >= 1000000) {
-    return (amount / 1000000).toFixed(1) + 'jt'
-  } else if (amount >= 1000) {
-    return (amount / 1000).toFixed(0) + 'rb'
-  }
-  return amount.toString()
-}
-
-// Watch for period changes
-watch(currentPeriod, () => {
-  loadBudgets()
-})
-
-// Lifecycle
 onMounted(async () => {
   await loadCategories()
   await loadBudgets()
-
-  // Setup realtime subscription for transactions
   if (user.value?.id) {
-    subscribeToTransactions(user.value.id, {
-      onInsert: async () => {
-        // Reload budgets when new transaction is added
-        await loadBudgets()
-      },
-      onUpdate: async () => {
-        // Reload budgets when transaction is updated
-        await loadBudgets()
-      },
-      onDelete: async () => {
-        // Reload budgets when transaction is deleted
-        await loadBudgets()
-      }
-    })
+    ensureRealtime(user.value.id, loadBudgets)
   }
 })
 </script>

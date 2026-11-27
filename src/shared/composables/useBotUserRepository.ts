@@ -1,10 +1,4 @@
-/**
- * Composable for BotUserRepository
- */
-import { SupabaseBotUserRepository } from '~modules/bot/infrastructure/SupabaseBotUserRepository'
-import type { BotUserRepository } from '~modules/bot/domain/repositories/BotUserRepository'
+import { useRepositories } from './useRepositories'
 
-export function useBotUserRepository(): BotUserRepository {
-  const supabase = useSupabaseClient()
-  return new SupabaseBotUserRepository(supabase)
-}
+/** @deprecated Prefer `useRepositories().bot` */
+export const useBotUserRepository = () => useRepositories().bot

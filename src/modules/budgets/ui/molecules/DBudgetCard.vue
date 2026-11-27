@@ -1,49 +1,37 @@
 <template>
-  <div class="bg-white dark:bg-gray-700 rounded-lg border border-gray-200 dark:border-gray-600 p-4 hover:shadow-md transition-all duration-200">
+  <div class="surface-pill p-4 space-y-3 transition-shadow duration-200 hover:shadow-pill-hover">
     <!-- Header -->
-    <div class="flex items-start justify-between mb-3">
-      <div class="flex items-center gap-3">
-        <!-- Category Icon -->
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
         <div
-          class="w-12 h-12 rounded-xl flex items-center justify-center text-xl flex-shrink-0"
-          :style="{ backgroundColor: `${category.color}20` }"
+          class="w-10 h-10 rounded-xl flex items-center justify-center text-base shrink-0 bg-tray"
+          :style="category.color ? { backgroundColor: `${category.color}18` } : undefined"
         >
           {{ category.icon }}
         </div>
 
-        <!-- Category Info -->
-        <div>
-          <h3 class="font-semibold text-gray-900 dark:text-white text-base">
+        <div class="min-w-0">
+          <h3 class="font-bold text-sm text-ink truncate">
             {{ category.name }}
           </h3>
-          <p class="text-xs text-gray-500 dark:text-gray-400 mt-0.5">
-            Budget: {{ formatCurrency(budget.amount) }}
+          <p class="text-xs text-muted tabular-nums mt-0.5">
+            {{ t.budgets.budgetLabel }}: {{ formatMoney(budget.amount) }}
           </p>
         </div>
       </div>
 
-      <!-- Status Badge -->
-      <div
-        class="px-2.5 py-1 rounded-full text-xs font-semibold flex-shrink-0"
+      <span
+        class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 tabular-nums"
         :class="statusBadgeClasses"
       >
-        <span v-if="budgetStatus.status === 'safe'">✓ Safe</span>
-        <span v-else-if="budgetStatus.status === 'warning'">⚠ Caution</span>
-        <span v-else>⚠ Over</span>
-      </div>
+        <DIcon :name="budgetStatus.status === 'safe' ? 'check' : 'warning'" :size="12" weight="bold" />
+        <span>{{ budgetStatus.percentage }}%</span>
+      </span>
     </div>
 
-    <!-- Progress Section -->
-    <div class="mb-3">
-      <div class="flex items-center justify-between text-sm mb-2">
-        <span class="text-gray-600 dark:text-gray-400">Usage</span>
-        <span class="font-medium" :class="statusTextClass">
-          {{ budgetStatus.percentage }}%
-        </span>
-      </div>
-
-      <!-- Progress Bar -->
-      <div class="w-full bg-gray-200 dark:bg-gray-600 rounded-full h-2.5 overflow-hidden">
+    <!-- Progress -->
+    <div class="space-y-1.5">
+      <div class="w-full bg-tray rounded-full h-2.5 overflow-hidden">
         <div
           class="h-full rounded-full transition-all duration-500 ease-out"
           :class="progressBarClass"
@@ -51,53 +39,49 @@
         />
       </div>
 
-      <!-- Amount Text -->
-      <div class="flex items-center justify-between text-xs mt-2">
-        <span class="font-medium" :class="statusTextClass">
-          {{ formatCurrency(budgetStatus.spent) }} spent
+      <div class="flex items-center justify-between text-xs tabular-nums">
+        <span class="font-semibold" :class="statusTextClass">
+          {{ formatMoney(budgetStatus.spent) }} {{ t.budgets.usage.toLowerCase() }}
         </span>
-        <span class="font-medium" :class="budgetStatus.remaining >= 0 ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'">
-          {{ budgetStatus.remaining >= 0 ? formatCurrency(budgetStatus.remaining) + ' left' : formatCurrency(Math.abs(budgetStatus.remaining)) + ' over' }}
+        <span
+          class="font-semibold"
+          :class="budgetStatus.remaining >= 0 ? 'text-ink-2' : 'text-expense'"
+        >
+          {{
+            budgetStatus.remaining >= 0
+              ? `${formatMoney(budgetStatus.remaining)} ${t.budgets.remaining.toLowerCase()}`
+              : `${formatMoney(Math.abs(budgetStatus.remaining))} ${t.budgets.over.toLowerCase()}`
+          }}
         </span>
       </div>
     </div>
 
-    <!-- Status Message -->
-    <div
+    <!-- Contextual Warning (No raw emoji) -->
+    <p
       v-if="budgetStatus.status !== 'safe'"
-      class="mb-3 p-2 rounded-lg text-xs"
+      class="px-3 py-2 rounded-xl text-xs font-medium flex items-center gap-2"
       :class="statusMessageClass"
     >
-      <span v-if="budgetStatus.status === 'warning'">
-        ⚠️ Expenses have reached {{ budgetStatus.percentage }}%. Consider saving more.
+      <DIcon name="warning" :size="14" weight="fill" />
+      <span>
+        {{ budgetStatus.status === 'warning' ? t.budgets.warningHint : t.budgets.exceededHint }}
       </span>
-      <span v-else>
-        ⚠️ Budget exceeded by {{ budgetStatus.percentage - 100 }}%. Reduce expenses for this category.
-      </span>
-    </div>
+    </p>
 
     <!-- Actions -->
-    <div class="flex gap-2 pt-2 border-t border-gray-200 dark:border-gray-600">
-      <DButton
-        size="sm"
-        variant="secondary"
-        @click="$emit('edit')"
-        class="flex-1"
-      >
-        <svg class="w-3.5 h-3.5 mr-1.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2h2.828l-2.828-2.828z" />
-        </svg>
-        Edit
+    <div class="flex gap-2 pt-2 border-t border-rule">
+      <DButton size="sm" variant="secondary" class="flex-1" @click="$emit('edit')">
+        <DIcon name="edit" :size="14" />
+        <span>{{ t.common.edit }}</span>
       </DButton>
       <DButton
         size="sm"
         variant="danger-ghost"
-        @click="handleDelete"
         class="px-3"
+        :aria-label="`${t.common.delete} ${category.name}`"
+        @click="handleDelete"
       >
-        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16" />
-        </svg>
+        <DIcon name="trash" :size="15" />
       </DButton>
     </div>
   </div>
@@ -107,7 +91,10 @@
 import { computed } from 'vue'
 import type { Category } from '~modules/categories/domain/entities/Category'
 import type { Budget, BudgetStatus } from '~modules/budgets/domain/entities/Budget'
+import { useConfirm } from '~shared/composables/useConfirm'
+import { useLocale } from '~shared/composables/useLocale'
 import DButton from '~modules/transactions/ui/atoms/DButton.vue'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
 
 interface Props {
   category: Category
@@ -115,76 +102,47 @@ interface Props {
   budgetStatus: BudgetStatus
 }
 
-interface Emits {
-  (e: 'edit'): void
-  (e: 'delete'): void
-}
-
 const props = defineProps<Props>()
-const emit = defineEmits<Emits>()
+const emit = defineEmits<{
+  edit: []
+  delete: []
+}>()
 
-function handleDelete() {
-  if (confirm(`Delete budget for ${props.category.name}?`)) {
+const confirm = useConfirm()
+const { t, formatMoney } = useLocale()
+
+async function handleDelete() {
+  const confirmed = await confirm.danger(
+    t.value.budgets.deleteConfirmTitle,
+    `${props.category.name}: ${t.value.budgets.deleteConfirmMessage}`,
+    t.value.common.delete,
+    t.value.common.cancel
+  )
+  if (confirmed) {
     emit('delete')
   }
 }
 
 const statusBadgeClasses = computed(() => {
-  switch (props.budgetStatus.status) {
-    case 'safe':
-      return 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300'
-    case 'warning':
-      return 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-300'
-    case 'exceeded':
-      return 'bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300'
-    default:
-      return 'bg-gray-100 text-gray-800 dark:bg-gray-900/30 dark:text-gray-300'
-  }
+  if (props.budgetStatus.status === 'exceeded') return 'bg-expense/12 text-expense'
+  if (props.budgetStatus.status === 'warning') return 'bg-warning/12 text-warning'
+  return 'bg-accent/12 text-accent'
 })
 
 const progressBarClass = computed(() => {
-  switch (props.budgetStatus.status) {
-    case 'safe':
-      return 'bg-green-500'
-    case 'warning':
-      return 'bg-yellow-500'
-    case 'exceeded':
-      return 'bg-red-500'
-    default:
-      return 'bg-gray-500'
-  }
+  if (props.budgetStatus.status === 'exceeded') return 'bg-expense'
+  if (props.budgetStatus.status === 'warning') return 'bg-warning'
+  return 'bg-accent'
 })
 
 const statusTextClass = computed(() => {
-  switch (props.budgetStatus.status) {
-    case 'safe':
-      return 'text-green-600 dark:text-green-400'
-    case 'warning':
-      return 'text-yellow-600 dark:text-yellow-400'
-    case 'exceeded':
-      return 'text-red-600 dark:text-red-400'
-    default:
-      return 'text-gray-600 dark:text-gray-400'
-  }
+  if (props.budgetStatus.status === 'exceeded') return 'text-expense'
+  if (props.budgetStatus.status === 'warning') return 'text-warning'
+  return 'text-accent'
 })
 
 const statusMessageClass = computed(() => {
-  switch (props.budgetStatus.status) {
-    case 'warning':
-      return 'bg-yellow-50 text-yellow-800 dark:bg-yellow-900/20 dark:text-yellow-200'
-    case 'exceeded':
-      return 'bg-red-50 text-red-800 dark:bg-red-900/20 dark:text-red-200'
-    default:
-      return ''
-  }
+  if (props.budgetStatus.status === 'exceeded') return 'bg-expense/10 text-expense'
+  return 'bg-warning/10 text-warning'
 })
-
-function formatCurrency(amount: number): string {
-  return new Intl.NumberFormat('id-ID', {
-    style: 'currency',
-    currency: 'IDR',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0
-  }).format(amount)
-}
 </script>

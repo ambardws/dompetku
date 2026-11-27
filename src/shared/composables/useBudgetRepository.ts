@@ -1,11 +1,4 @@
-/**
- * Budget Repository Composable
- * Provides dependency injection for budget repository
- */
-import { SupabaseBudgetRepository } from '~modules/budgets/infrastructure/SupabaseBudgetRepository'
-import type { BudgetRepository } from '~modules/budgets/domain/repositories/BudgetRepository'
+import { useRepositories } from './useRepositories'
 
-export function useBudgetRepository(): BudgetRepository {
-  const supabase = useSupabaseClient()
-  return new SupabaseBudgetRepository(supabase)
-}
+/** @deprecated Prefer `useRepositories().budgets` */
+export const useBudgetRepository = () => useRepositories().budgets

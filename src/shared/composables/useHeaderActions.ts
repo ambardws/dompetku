@@ -1,15 +1,19 @@
 import { ref, computed } from 'vue'
 import { useToast } from './useToast'
 import { useBotLink } from './useBotLink'
+import { useLocale } from './useLocale'
+import { useTransactionLedger } from './useTransactionLedger'
 import { ExportTransactionsUseCase } from '~modules/transactions/application/use-cases/ExportTransactionsUseCase'
 import { downloadFile } from '~shared/utils/downloadFile'
 import type { Transaction, ExportFormat } from '~modules/transactions/domain/entities/Transaction'
 
-// Global state for transactions (shared across components)
-const globalTransactions = ref<Transaction[]>([])
+// Singleton dialog state so every page in App Shell shares one working Bot Link dialog
+const showBotLinkDialog = ref(false)
 
 export function useHeaderActions() {
   const toast = useToast()
+  const { t } = useLocale()
+  const { transactions } = useTransactionLedger()
   const {
     isGeneratingToken,
     linkToken,
@@ -19,41 +23,33 @@ export function useHeaderActions() {
     getTimeRemaining
   } = useBotLink()
 
-  const showBotLinkDialog = ref(false)
   const botTokenTimeRemaining = computed(() => getTimeRemaining())
 
-  // Export handler - uses global transactions
-  const handleExport = async (format: ExportFormat) => {
-    console.log('useHeaderActions handleExport called, format:', format)
-    console.log('globalTransactions:', globalTransactions.value)
-
-    if (!globalTransactions.value || globalTransactions.value.length === 0) {
-      toast.error('No transactions to export')
+  const handleExport = async (format: ExportFormat, customTransactions?: Transaction[]) => {
+    const source = customTransactions ?? transactions.value
+    if (!source || source.length === 0) {
+      toast.error(t.value.transactions.exportEmpty)
       return
     }
 
     try {
       const useCase = new ExportTransactionsUseCase()
       const result = await useCase.execute({
-        transactions: globalTransactions.value,
+        transactions: source,
         format
       })
 
       downloadFile(result.content, result.filename, result.mimeType)
-      toast.success('Transactions exported successfully')
-    } catch (error) {
-      console.error('Export error:', error)
-      toast.error('Failed to export transactions')
+      toast.success(t.value.transactions.exportSuccess)
+    } catch {
+      toast.error(t.value.transactions.exportError)
     }
   }
 
-  // Set transactions for export
-  const setTransactions = (transactions: Transaction[]) => {
-    console.log('setTransactions called with:', transactions.length)
-    globalTransactions.value = transactions
+  const setTransactions = (items: Transaction[]) => {
+    transactions.value = items
   }
 
-  // Bot linking handlers
   const openBotLinkDialog = async () => {
     showBotLinkDialog.value = true
     await handleGenerateLinkToken()
@@ -62,30 +58,27 @@ export function useHeaderActions() {
   const handleGenerateLinkToken = async () => {
     const result = await generateLinkToken()
     if (result.success) {
-      toast.success('Link token created successfully')
+      toast.success(t.value.bot.tokenCreated)
     } else {
-      toast.error(result.error || 'Failed to create link token')
+      toast.error(result.error || t.value.bot.tokenCreateError)
     }
   }
 
   const handleCopyToken = async () => {
     const success = await copyTokenToClipboard()
     if (success) {
-      toast.success('Token copied successfully')
+      toast.success(t.value.bot.tokenCopied)
     } else {
-      toast.error('Failed to copy token')
+      toast.error(t.value.bot.tokenCopyError)
     }
   }
 
   return {
-    // Bot link state
     showBotLinkDialog,
     isGeneratingToken,
     linkToken,
     botLinkError,
     botTokenTimeRemaining,
-
-    // Handlers
     handleExport,
     setTransactions,
     openBotLinkDialog,

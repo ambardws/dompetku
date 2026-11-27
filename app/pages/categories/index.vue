@@ -1,107 +1,79 @@
 <template>
-  <div class="bg-gray-100 dark:bg-gray-950 pb-16 transition-colors">
-    <div class="max-w-3xl mx-auto bg-white dark:bg-gray-900 min-h-screen shadow-xl px-4 py-6 sm:py-8 pb-24">
-      <!-- Page Header -->
-      <DPageHeader
-        title="Categories"
-        subtitle="Manage your transaction categories"
-        icon="tag"
-        :user-email="user?.email"
-        :show-back-button="false"
-        @back="handleBack"
-      >
-        <template #actions-menu>
-          <DActionsMenu
-            :show-budget-link="true"
-            :show-export="false"
-            @manage-categories="() => {}"
-            @manage-budgets="router.push('/budgets')"
-            @link-bot="() => {}"
-            @logout="handleLogout"
-          />
-        </template>
-        <template #notification>
-          <DNotificationBell />
-        </template>
-        <template #dark-mode-toggle>
-          <DDarkModeToggle :is-dark="isDark" @toggle="toggleDarkMode" />
-        </template>
-      </DPageHeader>
+  <div class="space-y-6 animate-fade-in">
+    <!-- Header -->
+    <div>
+      <h1 class="text-2xl font-bold tracking-tight text-ink">{{ t.categories.title }}</h1>
+      <p class="text-xs text-muted mt-1">{{ t.categories.subtitle }}</p>
+    </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <!-- Left: Create/Edit Form -->
-        <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 sm:p-5">
-          <h2 class="text-lg font-semibold text-gray-900 dark:text-white mb-4">
-            {{ editingCategory ? 'Edit Category' : 'Create New Category' }}
-          </h2>
-
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left: Create/Edit Form -->
+      <section class="lg:col-span-5 surface-tray space-y-3">
+        <h2 class="text-sm font-bold text-ink px-1">
+          {{ editingCategory ? t.categories.editCategory : t.categories.createNew }}
+        </h2>
+        <div class="surface-pill p-5">
           <DCategoryForm
             :mode="editingCategory ? 'edit' : 'create'"
             :category="editingCategory || undefined"
             :loading="isSubmitting"
             @submit="handleSubmit"
-            @cancel="cancelEdit"
+            @cancel="editingCategory = null"
           />
         </div>
+      </section>
 
-        <!-- Right: Categories List -->
-        <div class="space-y-4">
-          <!-- Expense Categories -->
-          <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 sm:p-5">
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-                Expense Categories
-              </h2>
-              <span class="text-xs text-gray-500 dark:text-gray-400">
-                {{ expenseCategories.length }} categories
-              </span>
-            </div>
-
-            <DCategorySkeleton v-if="isLoading" :count="3" />
-
-            <div v-else-if="expenseCategories.length === 0" class="text-center py-6 text-sm text-gray-500 dark:text-gray-400">
-              No expense categories yet
-            </div>
-
-            <div v-else class="space-y-2">
-              <DCategoryCard
-                v-for="category in expenseCategories"
-                :key="category.id"
-                :category="category"
-                @edit="startEdit"
-                @delete="confirmDelete"
-              />
-            </div>
+      <!-- Right: Category Lists -->
+      <div class="lg:col-span-7 space-y-5">
+        <section class="surface-tray space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-bold text-ink">{{ t.categories.expenseCategories }}</h2>
+            <span class="px-2.5 py-0.5 rounded-full bg-pill text-xs font-bold text-muted tabular-nums">
+              {{ expenseCategories.length }}
+            </span>
           </div>
 
-          <!-- Income Categories -->
-          <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-4 sm:p-5">
-            <div class="flex items-center justify-between mb-4">
-              <h2 class="text-lg font-semibold text-gray-900 dark:text-white">
-                Income Categories
-              </h2>
-              <span class="text-xs text-gray-500 dark:text-gray-400">
-                {{ incomeCategories.length }} categories
-              </span>
-            </div>
+          <DCategorySkeleton v-if="isLoading" :count="3" />
 
-            <DCategorySkeleton v-if="isLoading" :count="3" />
-
-            <div v-else-if="incomeCategories.length === 0" class="text-center py-6 text-sm text-gray-500 dark:text-gray-400">
-              No income categories yet
-            </div>
-
-            <div v-else class="space-y-2">
-              <DCategoryCard
-                v-for="category in incomeCategories"
-                :key="category.id"
-                :category="category"
-                @edit="startEdit"
-                @delete="confirmDelete"
-              />
-            </div>
+          <div v-else-if="expenseCategories.length === 0" class="surface-pill py-8 text-center text-xs text-muted">
+            {{ t.categories.emptyExpense }}
           </div>
-        </div>
+
+          <div v-else class="space-y-2">
+            <DCategoryCard
+              v-for="category in expenseCategories"
+              :key="category.id"
+              :category="category"
+              @edit="startEdit"
+              @delete="confirmDelete"
+            />
+          </div>
+        </section>
+
+        <section class="surface-tray space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-bold text-ink">{{ t.categories.incomeCategories }}</h2>
+            <span class="px-2.5 py-0.5 rounded-full bg-pill text-xs font-bold text-muted tabular-nums">
+              {{ incomeCategories.length }}
+            </span>
+          </div>
+
+          <DCategorySkeleton v-if="isLoading" :count="3" />
+
+          <div v-else-if="incomeCategories.length === 0" class="surface-pill py-8 text-center text-xs text-muted">
+            {{ t.categories.emptyIncome }}
+          </div>
+
+          <div v-else class="space-y-2">
+            <DCategoryCard
+              v-for="category in incomeCategories"
+              :key="category.id"
+              :category="category"
+              @edit="startEdit"
+              @delete="confirmDelete"
+            />
+          </div>
+        </section>
       </div>
     </div>
   </div>
@@ -109,133 +81,84 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
 import type { Category } from '~modules/categories/domain/entities/Category'
 import { GetCategoriesUseCase } from '~modules/categories/application/use-cases/GetCategoriesUseCase'
 import { AddCategoryUseCase } from '~modules/categories/application/use-cases/AddCategoryUseCase'
 import { UpdateCategoryUseCase } from '~modules/categories/application/use-cases/UpdateCategoryUseCase'
 import { DeleteCategoryUseCase } from '~modules/categories/application/use-cases/DeleteCategoryUseCase'
 import { InitializeDefaultCategoriesUseCase } from '~modules/categories/application/use-cases/InitializeDefaultCategoriesUseCase'
+import { useAuth } from '~shared/composables/useAuth'
+import { useLocale } from '~shared/composables/useLocale'
+import { useToast } from '~shared/composables/useToast'
+import { useConfirm } from '~shared/composables/useConfirm'
+import { useRepositories } from '~shared/composables/useRepositories'
 import DCategoryForm from '~modules/categories/ui/organisms/DCategoryForm.vue'
 import DCategoryCard from '~modules/categories/ui/molecules/DCategoryCard.vue'
 import DCategorySkeleton from '~modules/categories/ui/molecules/DCategorySkeleton.vue'
-import DPageHeader from '~shared/ui/organisms/DPageHeader.vue'
-import DActionsMenu from '~shared/ui/molecules/DActionsMenu.vue'
-import DNotificationBell from '~shared/ui/molecules/DNotificationBell.vue'
-import DDarkModeToggle from '~shared/ui/atoms/DDarkModeToggle.vue'
-import { useAuth } from '~shared/composables/useAuth'
-import { useCategoryRepository } from '~shared/composables/useCategoryRepository'
-import { useToast } from '~~/src/shared/composables/useToast'
-import { useConfirm } from '~shared/composables/useConfirm'
-import { useDarkMode } from '~shared/composables/useDarkMode'
-import { useSharedHeader } from '~shared/composables/useSharedHeader'
 
-// Add auth middleware
-definePageMeta({
-  middleware: [
-    async function (to, from) {
-      if (process.server) {
-        return
-      }
+useHead({ title: 'Kategori' })
 
-      try {
-        const { user, init } = useAuth()
-
-        if (!user.value) {
-          await init()
-        }
-
-        if (!user.value) {
-          return navigateTo('/login')
-        }
-      } catch (error) {
-        return navigateTo('/login')
-      }
-    }
-  ]
-})
-
-const router = useRouter()
 const { user } = useAuth()
-const categoryRepository = useCategoryRepository()
+const { t } = useLocale()
+const repos = useRepositories()
 const toast = useToast()
 const confirm = useConfirm()
-const { isDark, toggle: toggleDarkMode } = useDarkMode()
-const { handleBack, handleLogout } = useSharedHeader()
 
 const categories = ref<Category[]>([])
 const editingCategory = ref<Category | null>(null)
 const isLoading = ref(false)
 const isSubmitting = ref(false)
 
-const expenseCategories = computed(() =>
-  categories.value.filter((cat) => cat.type === 'expense')
-)
-
-const incomeCategories = computed(() =>
-  categories.value.filter((cat) => cat.type === 'income')
-)
+const expenseCategories = computed(() => categories.value.filter(c => c.type === 'expense'))
+const incomeCategories = computed(() => categories.value.filter(c => c.type === 'income'))
 
 async function loadCategories() {
   if (!user.value?.id) return
-
   isLoading.value = true
   try {
-    const getCategoriesUseCase = new GetCategoriesUseCase(categoryRepository)
-    categories.value = await getCategoriesUseCase.execute({ userId: user.value.id })
+    const getUseCase = new GetCategoriesUseCase(repos.categories)
+    categories.value = await getUseCase.execute({ userId: user.value.id })
 
-    // Initialize defaults if no categories
     if (categories.value.length === 0) {
-      const initUseCase = new InitializeDefaultCategoriesUseCase(categoryRepository)
+      const initUseCase = new InitializeDefaultCategoriesUseCase(repos.categories)
       categories.value = await initUseCase.execute(user.value.id)
     }
-  } catch (error) {
-    toast.error('Failed to load categories')
+  } catch {
+    toast.error(t.value.categories.loadError)
   } finally {
     isLoading.value = false
   }
 }
 
-async function handleSubmit(data: {
-  name: string
-  icon: string
-  color: string
-  type: 'income' | 'expense'
-}) {
+async function handleSubmit(data: { name: string; icon: string; color: string; type: 'income' | 'expense' }) {
   if (!user.value?.id) return
-
   isSubmitting.value = true
   try {
     if (editingCategory.value) {
-      const updateUseCase = new UpdateCategoryUseCase(categoryRepository)
+      const updateUseCase = new UpdateCategoryUseCase(repos.categories)
       const updated = await updateUseCase.execute(editingCategory.value.id, {
         name: data.name,
         icon: data.icon,
-        color: data.color,
+        color: data.color
       })
-
-      const index = categories.value.findIndex((c) => c.id === updated.id)
-      if (index !== -1) {
-        categories.value[index] = updated
-      }
-
-      toast.success('Category updated successfully')
+      const index = categories.value.findIndex(c => c.id === updated.id)
+      if (index !== -1) categories.value[index] = updated
+      toast.success(t.value.categories.updatedSuccess)
       editingCategory.value = null
     } else {
-      const addUseCase = new AddCategoryUseCase(categoryRepository)
-      const newCategory = await addUseCase.execute({
+      const addUseCase = new AddCategoryUseCase(repos.categories)
+      const created = await addUseCase.execute({
         userId: user.value.id,
         name: data.name,
         icon: data.icon,
         color: data.color,
-        type: data.type,
+        type: data.type
       })
-
-      categories.value.push(newCategory)
-      toast.success('Category created successfully')
+      categories.value.push(created)
+      toast.success(t.value.categories.createdSuccess)
     }
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : 'Failed to save category')
+    toast.error(error instanceof Error ? error.message : t.value.categories.saveError)
   } finally {
     isSubmitting.value = false
   }
@@ -243,41 +166,28 @@ async function handleSubmit(data: {
 
 function startEdit(category: Category) {
   editingCategory.value = category
-  // Scroll to form
   window.scrollTo({ top: 0, behavior: 'smooth' })
-}
-
-function cancelEdit() {
-  editingCategory.value = null
 }
 
 async function confirmDelete(category: Category) {
   const confirmed = await confirm.danger(
-    'Delete Category',
-    `Are you sure you want to delete the category "${category.name}"? Categories that have been used in transactions cannot be deleted.`,
-    'Yes, Delete',
-    'Cancel'
+    t.value.categories.deleteTitle,
+    `"${category.name}" — ${t.value.categories.deleteConfirm}`,
+    t.value.common.delete,
+    t.value.common.cancel
   )
-
   if (!confirmed) return
 
   try {
-    const deleteUseCase = new DeleteCategoryUseCase(categoryRepository)
+    const deleteUseCase = new DeleteCategoryUseCase(repos.categories)
     await deleteUseCase.execute(category.id)
-
-    categories.value = categories.value.filter((c) => c.id !== category.id)
-
-    if (editingCategory.value?.id === category.id) {
-      editingCategory.value = null
-    }
-
-    toast.success('Category deleted successfully')
+    categories.value = categories.value.filter(c => c.id !== category.id)
+    if (editingCategory.value?.id === category.id) editingCategory.value = null
+    toast.success(t.value.categories.deletedSuccess)
   } catch (error) {
-    toast.error(error instanceof Error ? error.message : 'Failed to delete category')
+    toast.error(error instanceof Error ? error.message : t.value.categories.deleteError)
   }
 }
 
-onMounted(() => {
-  loadCategories()
-})
+onMounted(loadCategories)
 </script>

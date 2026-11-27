@@ -1,43 +1,190 @@
 <template>
-  <div class="bg-gray-100 dark:bg-gray-950 pb-16 transition-colors">
-    <div class="bg-white dark:bg-slate-900 min-h-screen px-4 py-6 sm:py-8 pb-24">
-      <!-- Header -->
-      <DPageHeader
-        :title="pageMeta.title || 'Dompetku'"
-        :subtitle="pageMeta.subtitle"
-        :icon="pageMeta.icon || 'wallet'"
-        :show-back-button="pageMeta.showBackButton"
-        :user-email="user?.email"
-        @back="handleBack"
-      >
-        <template #actions-menu v-if="pageMeta.showActionsMenu !== false">
-          <DActionsMenu
-            :show-budget-link="pageMeta.showBudgetLink !== false"
-            @export="handleExport"
-            @manage-categories="router.push('/categories')"
-            @manage-budgets="router.push('/budgets')"
-            @link-bot="handleBotLink"
-            @logout="handleLogout"
-          />
-        </template>
-        <template #notification>
+  <div class="min-h-dvh bg-canvas text-ink flex flex-col">
+    <!-- Accessibility Skip Link -->
+    <a
+      href="#main-content"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-toast focus:px-4 focus:py-2 focus:rounded-full focus:bg-accent-strong focus:text-accent-fg focus:text-xs focus:font-semibold"
+    >
+      {{ t.common.skipToContent }}
+    </a>
+
+    <!-- Solid Single-Line Top Bar (Desktop full nav, Mobile minimalist header) -->
+    <header class="sticky top-0 z-sticky bg-canvas border-b border-rule">
+      <div class="max-w-5xl mx-auto h-16 px-4 sm:px-6 flex items-center justify-between gap-4">
+        <!-- Brand -->
+        <NuxtLink
+          to="/"
+          class="inline-flex items-center gap-2.5 rounded-xl focus-ring group"
+        >
+          <span class="w-9 h-9 rounded-xl bg-accent-strong text-accent-fg flex items-center justify-center shadow-sm transition-transform group-active:scale-95">
+            <DIcon name="wallet" :size="18" weight="duotone" />
+          </span>
+          <span class="text-base font-bold tracking-tight text-ink">
+            {{ t.common.appName }}
+          </span>
+        </NuxtLink>
+
+        <!-- Desktop Navigation (Single Line) -->
+        <nav aria-label="Primary navigation" class="hidden lg:flex items-center gap-1">
+          <NuxtLink
+            v-for="item in navItems"
+            :key="item.path"
+            :to="item.path"
+            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-xs font-semibold transition-colors whitespace-nowrap focus-ring"
+            :class="isActive(item.path)
+              ? 'bg-accent/12 text-accent'
+              : 'text-ink-2 hover:bg-tray hover:text-ink'"
+          >
+            <DIcon :name="item.icon" :size="16" :weight="isActive(item.path) ? 'fill' : 'regular'" />
+            <span>{{ item.label }}</span>
+          </NuxtLink>
+        </nav>
+
+        <!-- Right Utility Controls -->
+        <div class="flex items-center gap-2">
+          <!-- Language Toggle Pill (ID / EN) -->
+          <button
+            type="button"
+            @click="toggleLocale"
+            class="px-2.5 py-1.5 rounded-full bg-tray hover:bg-tray-hover text-xs font-bold text-ink-2 transition-colors active:scale-95 focus-ring"
+            :aria-label="`${t.shell.language}: ${locale.toUpperCase()}`"
+          >
+            {{ locale.toUpperCase() }}
+          </button>
+
+          <!-- Notifications -->
           <DNotificationBell />
-        </template>
-        <template #dark-mode-toggle>
-          <DDarkModeToggle :is-dark="isDark" @toggle="toggleDarkMode" />
-        </template>
-      </DPageHeader>
 
-      <!-- Page Content -->
+          <!-- Profile Avatar Popover (Dark Mode, Categories, Bot, Export, Logout) -->
+          <div ref="menuRef" class="relative">
+            <button
+              type="button"
+              @click="showMenu = !showMenu"
+              class="w-9 h-9 rounded-xl bg-accent-strong text-accent-fg text-xs font-bold flex items-center justify-center shadow-sm hover:brightness-110 active:scale-95 transition-all focus-ring"
+              :aria-expanded="showMenu"
+              aria-haspopup="menu"
+              :aria-label="t.shell.signedInAs"
+            >
+              {{ userInitials }}
+            </button>
+
+            <Transition name="popover">
+              <div
+                v-if="showMenu"
+                role="menu"
+                class="absolute right-0 mt-2 w-60 rounded-2xl bg-pill border border-rule shadow-popover p-2 z-dropdown space-y-1"
+              >
+                <div v-if="user?.email" class="px-3 py-2 border-b border-rule mb-1">
+                  <p class="text-[11px] text-muted">{{ t.shell.signedInAs }}</p>
+                  <p class="text-xs font-semibold text-ink truncate mt-0.5">{{ user.email }}</p>
+                </div>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  @click="navigateAndClose('/categories')"
+                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center gap-2.5 focus-ring"
+                >
+                  <DIcon name="tag" :size="16" />
+                  <span>{{ t.shell.manageCategories }}</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  @click="navigateAndClose('/transactions/recurring')"
+                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center gap-2.5 focus-ring"
+                >
+                  <DIcon name="repeat" :size="16" />
+                  <span>{{ t.transactions.recurringTitle }}</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  @click="handleOpenBot"
+                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center gap-2.5 focus-ring"
+                >
+                  <DIcon name="send" :size="16" />
+                  <span>{{ t.shell.linkTelegramBot }}</span>
+                </button>
+
+                <div class="h-px bg-rule my-1" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  @click="handleExportAndClose('csv')"
+                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center gap-2.5 focus-ring"
+                >
+                  <DIcon name="download" :size="16" />
+                  <span>{{ t.shell.exportCsv }}</span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  @click="handleExportAndClose('excel')"
+                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center gap-2.5 focus-ring"
+                >
+                  <DIcon name="download" :size="16" />
+                  <span>{{ t.shell.exportExcel }}</span>
+                </button>
+
+                <div class="h-px bg-rule my-1" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  @click="toggleDarkMode"
+                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center justify-between focus-ring"
+                >
+                  <span class="flex items-center gap-2.5">
+                    <DIcon :name="isDark ? 'sun' : 'moon'" :size="16" />
+                    <span>{{ isDark ? t.shell.lightMode : t.shell.darkMode }}</span>
+                  </span>
+                </button>
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  @click="toggleLocale"
+                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-ink-2 hover:bg-tray hover:text-ink transition-colors flex items-center justify-between focus-ring"
+                >
+                  <span>{{ t.shell.language }}</span>
+                  <span class="px-2 py-0.5 rounded-full bg-accent/12 text-accent font-bold">
+                    {{ locale.toUpperCase() }}
+                  </span>
+                </button>
+
+                <div class="h-px bg-rule my-1" />
+
+                <button
+                  type="button"
+                  role="menuitem"
+                  @click="handleLogoutAndClose"
+                  class="w-full px-3 py-2 rounded-xl text-left text-xs font-semibold text-expense hover:bg-expense/10 transition-colors flex items-center gap-2.5 focus-ring"
+                >
+                  <DIcon name="logout" :size="16" />
+                  <span>{{ t.shell.logout }}</span>
+                </button>
+              </div>
+            </Transition>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Semantic Main Content Container -->
+    <main id="main-content" class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-28 lg:pb-12">
       <slot />
-    </div>
+    </main>
 
-    <!-- Floating Action Button -->
-    <DFloatingActionButton v-if="pageMeta.showFAB !== false" :to="pageMeta.fabTo || '/transactions/add'" />
+    <!-- Mobile Bottom Navigation (Hidden on Desktop >= 1024px) -->
+    <DBottomNav />
 
-    <!-- Bot Link Dialog -->
+    <!-- Global Bot Link Dialog (Always functional across every page) -->
     <DBotLinkDialog
-      v-if="pageMeta.showActionsMenu !== false"
       v-model="showBotLinkDialog"
       :token="linkToken"
       :is-generating="isGeneratingToken"
@@ -50,71 +197,115 @@
 </template>
 
 <script setup lang="ts">
-import { inject, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '~shared/composables/useAuth'
 import { useDarkMode } from '~shared/composables/useDarkMode'
+import { useLocale } from '~shared/composables/useLocale'
 import { useSharedHeader } from '~shared/composables/useSharedHeader'
-import DPageHeader from '~shared/ui/organisms/DPageHeader.vue'
-import DActionsMenu from '~shared/ui/molecules/DActionsMenu.vue'
+import { useHeaderActions } from '~shared/composables/useHeaderActions'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
 import DNotificationBell from '~shared/ui/molecules/DNotificationBell.vue'
-import DDarkModeToggle from '~shared/ui/atoms/DDarkModeToggle.vue'
-import DFloatingActionButton from '~shared/ui/atoms/DFloatingActionButton.vue'
+import DBottomNav from '~shared/ui/organisms/DBottomNav.vue'
 import DBotLinkDialog from '~shared/ui/molecules/DBotLinkDialog.vue'
+import type { ExportFormat } from '~modules/transactions/domain/entities/Transaction'
 
+const route = useRoute()
 const router = useRouter()
 const { user } = useAuth()
 const { isDark, toggle: toggleDarkMode } = useDarkMode()
-const { handleLogout, handleBack: sharedHandleBack } = useSharedHeader()
+const { locale, t, toggleLocale } = useLocale()
+const { handleLogout } = useSharedHeader()
+const {
+  showBotLinkDialog,
+  isGeneratingToken,
+  linkToken,
+  botLinkError,
+  botTokenTimeRemaining,
+  handleExport,
+  openBotLinkDialog,
+  handleGenerateLinkToken,
+  handleCopyToken
+} = useHeaderActions()
 
-// Get page meta from provide (injected by page)
-const pageMeta = inject<any>('pageMeta', {
-  title: 'Dompetku',
-  subtitle: 'Kelola keuangan dengan cerdas',
-  icon: 'wallet',
-  showBackButton: false,
-  showActionsMenu: true,
-  showBudgetLink: true,
-  showFAB: true,
-  fabTo: '/transactions/add'
+const showMenu = ref(false)
+const menuRef = ref<HTMLElement | null>(null)
+
+const navItems = computed(() => [
+  { path: '/', label: t.value.nav.home, icon: 'home' },
+  { path: '/transactions', label: t.value.nav.transactions, icon: 'list' },
+  { path: '/budgets', label: t.value.nav.budgets, icon: 'pie' },
+  { path: '/reminders', label: t.value.nav.reminders, icon: 'bell' },
+  { path: '/insights', label: t.value.nav.insights, icon: 'trend' }
+])
+
+const userInitials = computed(() => {
+  const email = user.value?.email
+  if (!email) return 'DK'
+  const local = email.split('@')[0] || 'DK'
+  const parts = local.split(/[._-]+/).filter(Boolean)
+  if (parts.length >= 2) {
+    return (parts[0]![0]! + parts[1]![0]!).toUpperCase()
+  }
+  return local.slice(0, 2).toUpperCase()
 })
 
-// Get header actions from provide
-const headerActions = inject<any>('headerActions', {})
-// Use refs directly from headerActions instead of creating new ones
-const showBotLinkDialog = headerActions.showBotLinkDialog || ref(false)
-const isGeneratingToken = headerActions.isGeneratingToken || ref(false)
-const linkToken = headerActions.linkToken || ref('')
-const botLinkError = headerActions.botLinkError || ref('')
-const botTokenTimeRemaining = headerActions.botTokenTimeRemaining || ref(0)
-
-const handleBack = () => {
-  sharedHandleBack()
+const isActive = (path: string) => {
+  if (path === '/') return route.path === '/'
+  return route.path.startsWith(path)
 }
 
-const handleExport = async (format: string) => {
-  console.log('Layout handleExport called with format:', format)
-  // Directly call the headerActions handleExport
-  if (headerActions.handleExport) {
-    await headerActions.handleExport(format)
+const navigateAndClose = (path: string) => {
+  showMenu.value = false
+  router.push(path)
+}
+
+const handleOpenBot = () => {
+  showMenu.value = false
+  openBotLinkDialog()
+}
+
+const handleExportAndClose = async (format: ExportFormat) => {
+  showMenu.value = false
+  await handleExport(format)
+}
+
+const handleLogoutAndClose = () => {
+  showMenu.value = false
+  handleLogout()
+}
+
+const onDocumentClick = (event: MouseEvent) => {
+  if (showMenu.value && menuRef.value && !menuRef.value.contains(event.target as Node)) {
+    showMenu.value = false
   }
 }
 
-const handleBotLink = () => {
-  if (headerActions.openBotLinkDialog) {
-    headerActions.openBotLinkDialog()
+const onKeydown = (event: KeyboardEvent) => {
+  if (event.key === 'Escape' && showMenu.value) {
+    showMenu.value = false
   }
 }
 
-const handleGenerateLinkToken = () => {
-  if (headerActions.handleGenerateLinkToken) {
-    headerActions.handleGenerateLinkToken()
-  }
-}
+onMounted(() => {
+  document.addEventListener('click', onDocumentClick)
+  document.addEventListener('keydown', onKeydown)
+})
 
-const handleCopyToken = () => {
-  if (headerActions.handleCopyToken) {
-    headerActions.handleCopyToken()
-  }
-}
+onUnmounted(() => {
+  document.removeEventListener('click', onDocumentClick)
+  document.removeEventListener('keydown', onKeydown)
+})
 </script>
+
+<style scoped>
+.popover-enter-active,
+.popover-leave-active {
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+.popover-enter-from,
+.popover-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.97);
+}
+</style>

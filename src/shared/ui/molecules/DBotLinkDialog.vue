@@ -3,92 +3,86 @@
     <Transition name="modal">
       <div
         v-if="modelValue"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black bg-opacity-50"
+        role="dialog"
+        aria-modal="true"
+        class="fixed inset-0 z-modal flex items-center justify-center p-4 bg-ink/40 dark:bg-black/65"
         @click.self="close"
       >
-        <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-6 space-y-4">
-          <!-- Header -->
-          <div class="flex items-center justify-between">
-            <h3 class="text-lg font-bold text-gray-900">Link Telegram Bot</h3>
+        <div class="bg-pill rounded-3xl shadow-popover border border-rule max-w-md w-full p-6 space-y-4">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-accent/12 text-accent flex items-center justify-center">
+                <DIcon name="send" :size="18" weight="duotone" />
+              </div>
+              <h3 class="text-base font-bold text-ink">{{ t.bot.title }}</h3>
+            </div>
             <button
+              type="button"
               @click="close"
-              class="p-1 rounded-lg hover:bg-gray-100 transition-colors"
+              class="p-1.5 rounded-full bg-tray text-muted hover:text-ink transition-colors focus-ring"
+              :aria-label="t.common.close"
             >
-              <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <DIcon name="close" :size="16" />
             </button>
           </div>
 
-          <!-- Loading State -->
-          <div v-if="isGenerating" class="text-center py-8">
-            <div class="inline-block w-8 h-8 border-4 border-gray-200 border-t-gray-900 rounded-full animate-spin"></div>
-            <p class="mt-3 text-sm text-gray-600">Generating token...</p>
+          <div v-if="isGenerating" class="py-8 flex flex-col items-center gap-3">
+            <div class="w-7 h-7 border-2 border-accent border-t-transparent rounded-full animate-spin" />
+            <p class="text-xs text-muted">{{ t.bot.generating }}</p>
           </div>
 
-          <!-- Error State -->
-          <div v-else-if="error" class="bg-red-50 border border-red-200 rounded-lg p-4">
-            <p class="text-sm text-red-700">{{ error }}</p>
-            <button
-              @click="retry"
-              class="mt-3 px-4 py-2 bg-red-600 text-white text-sm font-medium rounded-lg hover:bg-red-700 transition-colors"
-            >
-              Try Again
-            </button>
+          <div v-else-if="error" class="rounded-2xl bg-expense/10 border border-expense/20 p-4 space-y-3">
+            <p class="text-xs font-medium text-expense">{{ error }}</p>
+            <DButton variant="danger" size="sm" @click="emit('retry')">
+              {{ t.common.retry }}
+            </DButton>
           </div>
 
-          <!-- Success State -->
           <div v-else-if="token" class="space-y-4">
-            <!-- Instructions -->
-            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
-              <p class="text-sm text-blue-900 font-medium mb-2">📱 How to link:</p>
-              <ol class="text-sm text-blue-800 space-y-1 list-decimal list-inside">
-                <li>Open Telegram and search for the bot</li>
-                <li>Send command: <code class="bg-blue-100 px-1 rounded">/start</code></li>
-                <li>Copy the token below</li>
-                <li>Send: <code class="bg-blue-100 px-1 rounded">/link [token]</code></li>
+            <div class="rounded-2xl bg-tray p-4 space-y-2">
+              <p class="text-xs font-bold text-ink">{{ t.bot.howToLink }}</p>
+              <ol class="text-xs text-ink-2 space-y-1.5 list-decimal list-inside leading-relaxed">
+                <li>{{ t.bot.step1 }}</li>
+                <li>{{ t.bot.step2 }}</li>
+                <li>{{ t.bot.step3 }}</li>
+                <li>{{ t.bot.step4 }}</li>
               </ol>
             </div>
 
-            <!-- Token Display -->
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-2">
-                Your Link Token:
-              </label>
+            <div class="space-y-1.5">
+              <label class="block text-xs font-semibold text-ink-2">{{ t.bot.yourToken }}</label>
               <div class="flex gap-2">
                 <input
                   :value="token"
                   readonly
-                  class="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg bg-gray-50 font-mono"
+                  class="flex-1 px-3.5 py-2.5 text-xs border border-rule rounded-xl bg-tray text-ink font-mono font-semibold focus:outline-none focus:border-accent"
                   @click="selectToken"
                 />
-                <button
-                  @click="copyToken"
-                  class="px-4 py-2 bg-gray-900 text-white text-sm font-medium rounded-lg hover:bg-gray-800 transition-colors"
-                >
-                  {{ copied ? '✓ Copied' : 'Copy' }}
-                </button>
+                <DButton size="sm" @click="copyToken">
+                  <DIcon :name="copied ? 'check' : 'copy'" :size="14" />
+                  <span>{{ copied ? t.common.copied : t.common.copy }}</span>
+                </DButton>
               </div>
             </div>
 
-            <!-- Timer -->
-            <div v-if="timeRemaining" class="text-xs text-gray-500 text-center">
-              ⏱️ Token expires in {{ timeRemaining }}
+            <div v-if="timeRemaining" class="flex items-center justify-center gap-1.5 text-xs text-muted tabular-nums">
+              <DIcon name="clock" :size="14" />
+              <span>{{ t.bot.expiresIn }} {{ timeRemaining }}</span>
             </div>
 
-            <!-- Bot Link -->
             <a
-              href="https://t.me/YOUR_BOT_USERNAME"
+              href="https://t.me/DompetkuBot"
               target="_blank"
-              class="block w-full px-4 py-3 bg-blue-500 text-white text-sm font-medium text-center rounded-lg hover:bg-blue-600 transition-colors"
+              rel="noopener noreferrer"
+              class="btn btn-primary w-full text-xs"
             >
-              Open Telegram Bot →
+              <span>{{ t.bot.openTelegram }}</span>
+              <DIcon name="arrow-up-right" :size="14" />
             </a>
           </div>
 
-          <!-- Initial State (shouldn't show) -->
-          <div v-else class="text-center py-4 text-sm text-gray-500">
-            Click "Link Bot" to generate token
+          <div v-else class="py-4 text-center text-xs text-muted">
+            {{ t.bot.promptGenerate }}
           </div>
         </div>
       </div>
@@ -97,7 +91,10 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onUnmounted } from 'vue'
+import { ref, watch, onMounted, onUnmounted } from 'vue'
+import { useLocale } from '~shared/composables/useLocale'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
+import DButton from '~modules/transactions/ui/atoms/DButton.vue'
 
 interface Props {
   modelValue: boolean
@@ -107,75 +104,52 @@ interface Props {
   timeRemaining: string | null
 }
 
-interface Emits {
-  (e: 'update:modelValue', value: boolean): void
-  (e: 'retry'): void
-  (e: 'copy'): void
-}
-
 const props = defineProps<Props>()
-const emit = defineEmits<Emits>()
+const emit = defineEmits<{
+  'update:modelValue': [value: boolean]
+  retry: []
+  copy: []
+}>()
 
+const { t } = useLocale()
 const copied = ref(false)
-let copiedTimeout: NodeJS.Timeout | null = null
+let copiedTimeout: ReturnType<typeof setTimeout> | null = null
 
-function close() {
-  emit('update:modelValue', false)
+const close = () => emit('update:modelValue', false)
+
+const selectToken = (event: Event) => {
+  ;(event.target as HTMLInputElement).select()
 }
 
-function retry() {
-  emit('retry')
-}
-
-function selectToken(event: Event) {
-  const input = event.target as HTMLInputElement
-  input.select()
-}
-
-async function copyToken() {
+const copyToken = () => {
   emit('copy')
   copied.value = true
-
-  if (copiedTimeout) {
-    clearTimeout(copiedTimeout)
-  }
-
-  copiedTimeout = setTimeout(() => {
-    copied.value = false
-  }, 2000)
+  if (copiedTimeout) clearTimeout(copiedTimeout)
+  copiedTimeout = setTimeout(() => { copied.value = false }, 2000)
 }
 
-watch(() => props.modelValue, (newValue) => {
-  if (!newValue) {
-    copied.value = false
-  }
+watch(() => props.modelValue, (val) => {
+  if (!val) copied.value = false
 })
 
+const onKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && props.modelValue) close()
+}
+
+onMounted(() => document.addEventListener('keydown', onKeydown))
 onUnmounted(() => {
-  if (copiedTimeout) {
-    clearTimeout(copiedTimeout)
-  }
+  document.removeEventListener('keydown', onKeydown)
+  if (copiedTimeout) clearTimeout(copiedTimeout)
 })
 </script>
 
 <style scoped>
 .modal-enter-active,
 .modal-leave-active {
-  transition: opacity 0.3s ease;
+  transition: opacity 0.2s ease;
 }
-
 .modal-enter-from,
 .modal-leave-to {
   opacity: 0;
-}
-
-.modal-enter-active > div,
-.modal-leave-active > div {
-  transition: transform 0.3s ease;
-}
-
-.modal-enter-from > div,
-.modal-leave-to > div {
-  transform: scale(0.95);
 }
 </style>

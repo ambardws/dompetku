@@ -1,67 +1,70 @@
 <template>
-  <div class="min-h-screen bg-slate-50 dark:bg-slate-950">
+  <div class="min-h-dvh bg-canvas text-ink transition-colors duration-200">
     <NuxtRouteAnnouncer />
 
-    <!-- Loading state while checking auth -->
-    <div v-if="isAuthChecking" class="min-h-screen flex items-center justify-center">
-      <div class="flex flex-col items-center gap-3">
-        <div class="w-10 h-10 border-4 border-indigo-200 border-t-indigo-600 rounded-full animate-spin"></div>
-        <p class="text-slate-500 text-sm">Loading...</p>
+    <!-- Clean Skeleton Auth Gate (No generic indigo spinner) -->
+    <div v-if="isAuthChecking" class="min-h-dvh max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
+      <div class="flex items-center justify-between">
+        <div class="h-8 w-32 rounded-xl bg-tray animate-pulse" />
+        <div class="flex gap-2">
+          <div class="h-8 w-12 rounded-full bg-tray animate-pulse" />
+          <div class="h-9 w-9 rounded-xl bg-tray animate-pulse" />
+        </div>
+      </div>
+      <div class="space-y-3 pt-4">
+        <div class="h-4 w-36 rounded-lg bg-tray animate-pulse" />
+        <div class="h-12 w-64 rounded-2xl bg-tray animate-pulse" />
+        <div class="h-2 w-full rounded-full bg-tray animate-pulse mt-4" />
+      </div>
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+        <div class="lg:col-span-7 h-72 rounded-3xl bg-tray animate-pulse" />
+        <div class="lg:col-span-5 h-72 rounded-3xl bg-tray animate-pulse" />
       </div>
     </div>
 
-    <!-- Main content with max-width wrapper -->
+    <!-- App Routes -->
     <template v-else>
-      <div class="w-full max-w-3xl mx-auto">
+      <NuxtLayout>
         <NuxtPage />
-      </div>
+      </NuxtLayout>
       <DToastContainer />
       <DConfirmDialogContainer />
-      <DBottomNav v-if="!isAuthPage" />
     </template>
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
 import { onMounted, ref } from 'vue'
 import DToastContainer from '~shared/ui/organisms/DToastContainer.vue'
 import DConfirmDialogContainer from '~shared/ui/organisms/DConfirmDialogContainer.vue'
-import DBottomNav from '~shared/ui/organisms/DBottomNav.vue'
 import { useSharedHeaderProvider } from '~shared/composables/useSharedHeader'
 import { useAuth } from '~shared/composables/useAuth'
+import { useDarkMode } from '~shared/composables/useDarkMode'
+import { useLocale } from '~shared/composables/useLocale'
 
-useHead({
-  titleTemplate: '%s - Dompetku',
+const { locale } = useLocale()
+useDarkMode()
+
+useHead(() => ({
+  titleTemplate: '%s — Dompetku',
   htmlAttrs: {
-    lang: 'id'
+    lang: locale.value
   }
-})
+}))
 
-// Provide shared header handlers to all pages
 useSharedHeaderProvider()
 
-// Auth state
 const { init, user } = useAuth()
+const route = useRoute()
 const isAuthChecking = ref(true)
-
-// Public routes that don't need auth check delay
 const publicRoutes = ['/login', '/register']
 
-// Hide bottom nav on login and register pages
-const route = useRoute()
-const isAuthPage = computed(() => {
-  return route.path === '/login' || route.path === '/register'
-})
-
-// Initialize auth on app mount
 onMounted(async () => {
-  // If on public route, skip auth check delay
   if (publicRoutes.includes(route.path)) {
     isAuthChecking.value = false
     return
   }
 
-  // Check auth status
   if (!user.value) {
     await init()
   }

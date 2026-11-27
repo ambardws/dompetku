@@ -1,147 +1,85 @@
 <template>
-  <div class="relative" ref="notificationRef">
-    <!-- Bell Icon Button -->
+  <div ref="notificationRef" class="relative">
     <button
-      @click.stop="toggleDropdown"
-      class="relative p-2 rounded-lg hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors"
-      :class="{ 'bg-gray-100 dark:bg-gray-700': isOpen }"
       type="button"
+      @click.stop="toggleDropdown"
+      class="relative w-9 h-9 rounded-xl bg-tray hover:bg-tray-hover text-ink-2 hover:text-ink flex items-center justify-center transition-colors focus-ring"
+      :class="{ 'bg-tray-hover text-ink': isOpen }"
+      :aria-label="t.notifications.title"
+      :aria-expanded="isOpen"
     >
-      <!-- Bell Icon -->
-      <svg
-        class="w-6 h-6 text-gray-700 dark:text-gray-300"
-        fill="none"
-        stroke="currentColor"
-        viewBox="0 0 24 24"
-      >
-        <path
-          stroke-linecap="round"
-          stroke-linejoin="round"
-          stroke-width="2"
-          d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-        />
-      </svg>
-
-      <!-- Badge for unread count -->
+      <DIcon name="bell" :size="18" />
       <span
         v-if="unreadCount > 0"
-        class="absolute -top-1 -right-1 flex items-center justify-center min-w-[20px] h-5 px-1.5 text-xs font-bold text-white bg-red-500 rounded-full border-2 border-white dark:border-gray-800"
+        class="absolute -top-1 -right-1 flex items-center justify-center min-w-[18px] h-[18px] px-1 text-[10px] font-bold text-white bg-expense rounded-full border-2 border-canvas tabular-nums"
       >
         {{ unreadCount > 99 ? '99+' : unreadCount }}
       </span>
     </button>
 
-    <!-- Mobile Backdrop -->
-    <transition
-      enter-active-class="transition-opacity ease-out duration-200"
-      enter-from-class="opacity-0"
-      enter-to-class="opacity-100"
-      leave-active-class="transition-opacity ease-in duration-150"
-      leave-from-class="opacity-100"
-      leave-to-class="opacity-0"
-    >
-      <div
-        v-if="isOpen"
-        class="fixed inset-0 bg-black/20 dark:bg-black/40 z-40 sm:hidden"
-        @click="closeDropdown"
-      ></div>
-    </transition>
+    <div
+      v-if="isOpen"
+      class="fixed inset-0 bg-ink/25 z-dropdown sm:hidden"
+      @click="closeDropdown"
+    />
 
-    <!-- Dropdown Panel -->
-    <transition
-      enter-active-class="transition ease-out duration-200"
-      enter-from-class="transform opacity-0 scale-95"
-      enter-to-class="transform opacity-100 scale-100"
-      leave-active-class="transition ease-in duration-150"
-      leave-from-class="transform opacity-100 scale-100"
-      leave-to-class="transform opacity-0 scale-95"
-    >
+    <Transition name="popover">
       <div
         v-if="isOpen"
         @click.stop
-        class="fixed sm:absolute right-2 sm:right-0 left-2 sm:left-auto top-16 sm:top-auto sm:mt-2 w-auto sm:w-80 bg-white dark:bg-gray-800 rounded-lg shadow-xl border border-gray-200 dark:border-gray-700 z-50 max-h-[70vh] sm:max-h-[400px] flex flex-col"
+        class="fixed sm:absolute right-3 sm:right-0 left-3 sm:left-auto top-16 sm:top-auto sm:mt-2 w-auto sm:w-80 bg-pill rounded-2xl shadow-popover border border-rule z-modal max-h-[70vh] sm:max-h-[400px] flex flex-col overflow-hidden"
       >
-        <!-- Header -->
-        <div class="flex items-center justify-between px-3 py-2.5 sm:py-2 border-b border-gray-200 dark:border-gray-700">
-          <h3 class="text-sm sm:text-sm font-bold text-gray-900 dark:text-white">
-            Notifications
-          </h3>
+        <div class="flex items-center justify-between px-4 py-3 border-b border-rule">
+          <h3 class="text-xs font-bold text-ink">{{ t.notifications.title }}</h3>
           <button
             v-if="unreadCount > 0"
-            @click="handleMarkAllAsRead"
-            class="text-xs text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300 font-medium whitespace-nowrap"
             type="button"
+            @click="markAllAsRead"
+            class="text-xs font-semibold text-accent hover:underline focus-ring rounded"
           >
-            Mark as read
+            {{ t.notifications.markAllRead }}
           </button>
         </div>
 
-        <!-- Notifications List -->
         <div class="overflow-y-auto flex-1">
-          <div v-if="notifications.length === 0" class="px-3 py-8 text-center">
-            <div class="w-12 h-12 bg-gray-100 dark:bg-gray-700 rounded-full flex items-center justify-center mx-auto mb-2">
-              <svg class="w-6 h-6 text-gray-400 dark:text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
-              </svg>
+          <div v-if="notifications.length === 0" class="px-4 py-10 text-center space-y-2">
+            <div class="w-10 h-10 bg-tray text-muted rounded-2xl flex items-center justify-center mx-auto">
+              <DIcon name="bell" :size="18" />
             </div>
-            <p class="text-sm text-gray-600 dark:text-gray-400 font-medium">No notifications yet</p>
+            <p class="text-xs font-medium text-muted">{{ t.notifications.empty }}</p>
           </div>
 
-          <div v-else>
+          <div v-else class="divide-y divide-rule">
             <div
               v-for="notification in notifications"
               :key="notification.id"
               @click="handleNotificationClick(notification)"
-              class="px-3 py-2.5 sm:py-2 border-b border-gray-100 dark:border-gray-700 hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer transition-colors active:bg-gray-100 dark:active:bg-gray-600"
-              :class="{ 'bg-blue-50 dark:bg-blue-900/20': !notification.read }"
+              class="px-4 py-3 hover:bg-tray cursor-pointer transition-colors"
+              :class="{ 'bg-accent/5': !notification.read }"
             >
-              <div class="flex items-start gap-2">
-                <!-- Icon -->
-                <div class="flex-shrink-0 text-lg sm:text-lg leading-none mt-0.5">
-                  {{ notification.icon || '🔔' }}
-                </div>
-
-                <!-- Content -->
-                <div class="flex-1 min-w-0">
-                  <div class="flex items-start justify-between gap-2">
-                    <p
-                      class="text-sm sm:text-xs font-semibold text-gray-900 dark:text-white leading-tight"
-                      :class="{ 'font-bold': !notification.read }"
-                    >
-                      {{ notification.title }}
-                    </p>
-                    <span
-                      v-if="!notification.read"
-                      class="flex-shrink-0 w-2 h-2 sm:w-1.5 sm:h-1.5 bg-blue-500 rounded-full mt-1"
-                    ></span>
-                  </div>
-                  <p class="text-xs sm:text-xs text-gray-600 dark:text-gray-400 mt-0.5 leading-snug">
-                    {{ notification.message }}
-                  </p>
-                  <p class="text-[11px] sm:text-[10px] text-gray-500 dark:text-gray-500 mt-0.5">
-                    {{ formatTimestamp(notification.timestamp) }}
-                  </p>
-                </div>
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-xs font-semibold text-ink leading-snug">
+                  {{ notification.title }}
+                </p>
+                <span v-if="!notification.read" class="w-2 h-2 rounded-full bg-accent shrink-0 mt-1" />
               </div>
+              <p class="text-xs text-ink-2 mt-0.5 leading-snug">{{ notification.message }}</p>
+              <p class="text-[11px] text-muted mt-1">{{ formatTimestamp(notification.timestamp) }}</p>
             </div>
           </div>
         </div>
 
-        <!-- Footer -->
-        <div
-          v-if="notifications.length > 0"
-          class="px-3 py-2 sm:py-2 border-t border-gray-200 dark:border-gray-700"
-        >
+        <div v-if="notifications.length > 0" class="p-2 border-t border-rule">
           <button
-            @click="handleClearAll"
-            class="w-full text-xs text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white font-medium py-2 sm:py-1.5 rounded hover:bg-gray-100 dark:hover:bg-gray-700 active:bg-gray-200 dark:active:bg-gray-600 transition-colors"
             type="button"
+            @click="handleClearAll"
+            class="w-full text-xs font-semibold text-muted hover:text-expense py-2 rounded-xl hover:bg-tray transition-colors focus-ring"
           >
-            Clear all
+            {{ t.notifications.clearAll }}
           </button>
         </div>
       </div>
-    </transition>
+    </Transition>
   </div>
 </template>
 
@@ -149,73 +87,65 @@
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useNotifications } from '~shared/composables/useNotifications'
 import type { Notification } from '~shared/composables/useNotifications'
+import { useConfirm } from '~shared/composables/useConfirm'
+import { useLocale } from '~shared/composables/useLocale'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
 
 const { notifications, unreadCount, markAsRead, markAllAsRead, clearAll } = useNotifications()
+const confirm = useConfirm()
+const { t, formatTimestamp } = useLocale()
+
 const isOpen = ref(false)
 const notificationRef = ref<HTMLElement | null>(null)
 
-const toggleDropdown = () => {
-  isOpen.value = !isOpen.value
-}
+const toggleDropdown = () => { isOpen.value = !isOpen.value }
+const closeDropdown = () => { isOpen.value = false }
 
-const closeDropdown = () => {
-  isOpen.value = false
-}
-
-// Handle click outside
 const handleClickOutside = (event: MouseEvent) => {
   if (notificationRef.value && !notificationRef.value.contains(event.target as Node)) {
     closeDropdown()
   }
 }
 
+const onKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && isOpen.value) closeDropdown()
+}
+
 onMounted(() => {
   document.addEventListener('click', handleClickOutside)
+  document.addEventListener('keydown', onKeydown)
 })
 
 onUnmounted(() => {
   document.removeEventListener('click', handleClickOutside)
+  document.removeEventListener('keydown', onKeydown)
 })
 
 const handleNotificationClick = (notification: Notification) => {
-  if (!notification.read) {
-    markAsRead(notification.id)
-  }
+  if (!notification.read) markAsRead(notification.id)
 }
 
-const handleMarkAllAsRead = () => {
-  markAllAsRead()
-}
-
-const handleClearAll = () => {
-  if (confirm('Clear all notifications?')) {
-    clearAll()
-    closeDropdown()
-  }
-}
-
-const formatTimestamp = (timestamp: Date): string => {
-  const now = new Date()
-  const diff = now.getTime() - timestamp.getTime()
-  const seconds = Math.floor(diff / 1000)
-  const minutes = Math.floor(seconds / 60)
-  const hours = Math.floor(minutes / 60)
-  const days = Math.floor(hours / 24)
-
-  if (seconds < 60) {
-    return 'Just now'
-  } else if (minutes < 60) {
-    return `${minutes} minute${minutes !== 1 ? 's' : ''} ago`
-  } else if (hours < 24) {
-    return `${hours} hour${hours !== 1 ? 's' : ''} ago`
-  } else if (days < 7) {
-    return `${days} day${days !== 1 ? 's' : ''} ago`
-  } else {
-    return timestamp.toLocaleDateString('en-US', {
-      day: 'numeric',
-      month: 'short',
-      year: timestamp.getFullYear() !== now.getFullYear() ? 'numeric' : undefined
-    })
-  }
+const handleClearAll = async () => {
+  const ok = await confirm.warning(
+    t.value.notifications.clearConfirmTitle,
+    t.value.notifications.clearConfirmMessage,
+    t.value.notifications.clearAll,
+    t.value.common.cancel
+  )
+  if (!ok) return
+  clearAll()
+  closeDropdown()
 }
 </script>
+
+<style scoped>
+.popover-enter-active,
+.popover-leave-active {
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+.popover-enter-from,
+.popover-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.97);
+}
+</style>

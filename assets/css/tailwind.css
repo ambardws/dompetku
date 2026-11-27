@@ -2,113 +2,103 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Custom Animations */
-@keyframes fadeIn {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
+@layer base {
+  :root {
+    --color-canvas: 255 255 255;
+    --color-tray: 243 246 244;
+    --color-tray-hover: 233 240 236;
+    --color-pill: 255 255 255;
+    --color-rule: 227 235 231;
+    --color-ink: 12 30 24;
+    --color-ink-2: 72 97 88;
+    --color-muted: 108 131 123;
+    --color-accent: 5 150 105;
+    --color-accent-strong: 12 87 66;
+    --color-accent-fg: 255 255 255;
+    --shadow-rgb: 10 42 33;
   }
 
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateY(20px);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-@keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
+  .dark {
+    --color-canvas: 9 17 15;
+    --color-tray: 17 29 25;
+    --color-tray-hover: 23 39 34;
+    --color-pill: 24 40 35;
+    --color-rule: 30 49 43;
+    --color-ink: 239 247 244;
+    --color-ink-2: 157 184 174;
+    --color-muted: 110 138 128;
+    --color-accent: 52 211 153;
+    --color-accent-strong: 16 185 129;
+    --color-accent-fg: 5 32 24;
+    --shadow-rgb: 0 0 0;
   }
 
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
-@keyframes shimmer {
-  0% {
-    background-position: -1000px 0;
+  html {
+    scroll-behavior: smooth;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: rgb(var(--color-canvas));
+    color: rgb(var(--color-ink));
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
-  100% {
-    background-position: 1000px 0;
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
 
 @layer components {
-  .card {
-    @apply rounded-xl bg-white p-6 border border-gray-200;
-    animation: fadeIn 0.3s ease-out;
+  .surface-tray {
+    @apply rounded-3xl bg-tray p-4 sm:p-5;
+  }
+
+  .surface-pill {
+    @apply rounded-2xl bg-pill shadow-pill border border-rule/60 dark:border-rule;
+  }
+
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-canvas;
   }
 
   .btn {
-    @apply rounded-lg px-6 py-3 font-medium transition-all duration-200;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed focus-ring whitespace-nowrap;
   }
 
   .btn-primary {
-    @apply bg-gray-900 text-white hover:bg-gray-800 active:scale-95;
+    @apply bg-accent-strong text-accent-fg hover:brightness-110 shadow-sm;
   }
 
   .btn-secondary {
-    @apply bg-gray-200 text-gray-700 hover:bg-gray-300 active:scale-95;
+    @apply bg-tray text-ink hover:bg-tray-hover;
   }
 
   .input-field {
-    @apply w-full rounded-lg border border-gray-300 px-4 py-3 focus:border-gray-500 focus:outline-none focus:ring-2 focus:ring-gray-500/20;
-  }
-
-  /* Animation utilities */
-  .animate-fade-in {
-    animation: fadeIn 0.5s ease-out;
-  }
-
-  .animate-slide-up {
-    animation: slideUp 0.5s ease-out;
-  }
-
-  .animate-scale-in {
-    animation: scaleIn 0.3s ease-out;
-  }
-
-  .animate-shimmer {
-    animation: shimmer 2s infinite linear;
-    background: linear-gradient(to right, #f6f7f8 0%, #edeef1 20%, #f6f7f8 40%, #f6f7f8 100%);
-    background-size: 1000px 100%;
+    @apply w-full rounded-xl border border-rule bg-pill px-4 py-2.5 text-sm text-ink placeholder:text-muted transition-colors duration-200 focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20;
   }
 }
 
 @layer utilities {
-
-  /* Custom hover effects */
-  .hover-lift {
-    @apply transition-all duration-200;
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 
-  .hover-lift:hover {
-    @apply -translate-y-1 shadow-lg;
-  }
-
-  /* Glass morphism effect */
-  .glass {
-    @apply bg-white/70 backdrop-blur-md;
-  }
-
-  /* Gradient text */
-  .gradient-text {
-    @apply bg-gradient-to-r from-primary-500 to-primary-700 bg-clip-text text-transparent;
+  .min-h-dvh {
+    min-height: 100dvh;
   }
 }

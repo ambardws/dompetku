@@ -1,49 +1,53 @@
 <template>
-  <div class="bg-gray-100 dark:bg-gray-950 pb-16 transition-colors">
-    <div class="max-w-3xl mx-auto bg-white dark:bg-gray-900 min-h-screen shadow-xl px-4 py-6 sm:py-8 pb-24">
-      <!-- Page Header -->
-      <DPageHeader
-        title="Bill Reminders"
-        subtitle="Never miss a payment"
-        icon="bell"
-        :show-back-button="true"
-        :user-email="user?.email"
-        @back="handleBack"
-      >
-        <template #actions-menu>
-          <DActionsMenu
-            :show-export="false"
-            @manage-categories="router.push('/categories')"
-            @manage-budgets="router.push('/budgets')"
-            @link-bot="() => {}"
-            @logout="handleLogout"
-          />
-        </template>
-        <template #notification>
-          <DNotificationBell />
-        </template>
-        <template #dark-mode-toggle>
-          <DDarkModeToggle :is-dark="isDark" @toggle="toggleDarkMode" />
-        </template>
-      </DPageHeader>
-
-      <!-- Add Button -->
+  <div class="space-y-6 animate-fade-in">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-ink">{{ t.reminders.title }}</h1>
+        <p class="text-xs text-muted mt-1">{{ t.reminders.subtitle }}</p>
+      </div>
       <button
-        @click="showForm = true"
-        class="w-full flex items-center justify-center gap-2 px-4 py-3 mb-4 bg-amber-600 hover:bg-amber-700 text-white font-medium rounded-xl transition-all duration-200 active:scale-95 shadow-md hover:shadow-lg"
+        type="button"
+        @click="openCreate"
+        class="btn btn-primary text-xs self-start sm:self-auto"
       >
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" />
-        </svg>
-        Add Reminder
+        <DIcon name="plus" :size="15" weight="bold" />
+        <span>{{ t.reminders.addButton }}</span>
       </button>
+    </div>
 
-      <!-- Form Dialog -->
-      <div v-if="showForm" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" @click.self="showForm = false">
-        <div class="bg-white dark:bg-slate-800 rounded-2xl w-full max-w-md p-6">
-          <h2 class="text-lg font-bold mb-4 text-slate-800 dark:text-white">
-            {{ editingReminder ? 'Edit' : 'New' }} Bill Reminder
-          </h2>
+    <!-- Reminders List Tray -->
+    <div class="surface-tray">
+      <DBillReminderList
+        :reminders="reminders"
+        :loading="loading"
+        @toggle-active="handleToggleActive"
+      />
+    </div>
+
+    <!-- Teleported Modal Dialog -->
+    <Teleport to="body">
+      <div
+        v-if="showForm"
+        role="dialog"
+        aria-modal="true"
+        class="fixed inset-0 z-modal flex items-center justify-center p-4 bg-ink/40 dark:bg-black/65"
+        @click.self="closeForm"
+      >
+        <div class="bg-pill rounded-3xl border border-rule shadow-popover w-full max-w-md p-6 max-h-[90dvh] overflow-y-auto space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-bold text-ink">
+              {{ editingReminder ? t.reminders.editTitle : t.reminders.newTitle }}
+            </h2>
+            <button
+              type="button"
+              @click="closeForm"
+              class="p-1.5 rounded-full bg-tray text-muted hover:text-ink transition-colors focus-ring"
+              :aria-label="t.common.close"
+            >
+              <DIcon name="close" :size="16" />
+            </button>
+          </div>
           <DBillReminderForm
             :reminder="editingReminder"
             :loading="saving"
@@ -52,54 +56,28 @@
           />
         </div>
       </div>
-
-      <!-- Reminders List -->
-      <DBillReminderList
-        :reminders="reminders"
-        :loading="loading"
-        @toggle-active="handleToggleActive"
-      />
-    </div>
+    </Teleport>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, onMounted, onUnmounted } from 'vue'
 import type { BillReminder } from '~modules/reminders/domain/entities/BillReminder'
+import { CreateBillReminderUseCase } from '~modules/reminders/application/use-cases/CreateBillReminderUseCase'
 import { useAuth } from '~shared/composables/useAuth'
-import { useBillReminderRepository } from '~shared/composables/useBillReminderRepository'
+import { useLocale } from '~shared/composables/useLocale'
 import { useToast } from '~shared/composables/useToast'
-import { useDarkMode } from '~shared/composables/useDarkMode'
-import { useSharedHeader } from '~shared/composables/useSharedHeader'
+import { useRepositories } from '~shared/composables/useRepositories'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
 import DBillReminderList from '~modules/reminders/ui/organisms/DBillReminderList.vue'
 import DBillReminderForm from '~modules/reminders/ui/molecules/DBillReminderForm.vue'
-import DPageHeader from '~shared/ui/organisms/DPageHeader.vue'
-import DActionsMenu from '~shared/ui/molecules/DActionsMenu.vue'
-import DNotificationBell from '~shared/ui/molecules/DNotificationBell.vue'
-import DDarkModeToggle from '~shared/ui/atoms/DDarkModeToggle.vue'
 
-definePageMeta({
-  middleware: [
-    async function (to, from) {
-      if (process.server) return
-      try {
-        const { user, init } = useAuth()
-        if (!user.value) await init()
-        if (!user.value) return navigateTo('/login')
-      } catch (error) {
-        return navigateTo('/login')
-      }
-    }
-  ]
-})
+useHead({ title: 'Tagihan' })
 
-const router = useRouter()
 const { user } = useAuth()
-const { repository } = useBillReminderRepository()
+const { t } = useLocale()
 const toast = useToast()
-const { isDark, toggle: toggleDarkMode } = useDarkMode()
-const { handleLogout } = useSharedHeader()
+const repos = useRepositories()
 
 const reminders = ref<BillReminder[]>([])
 const loading = ref(false)
@@ -107,54 +85,90 @@ const saving = ref(false)
 const showForm = ref(false)
 const editingReminder = ref<BillReminder | undefined>()
 
-const handleBack = () => router.push('/')
+const openCreate = () => {
+  editingReminder.value = undefined
+  showForm.value = true
+}
+
+const closeForm = () => {
+  showForm.value = false
+  editingReminder.value = undefined
+}
 
 const loadReminders = async () => {
   if (!user.value?.id) return
   loading.value = true
-  try { reminders.value = await repository.getByUserId(user.value.id) }
-  catch (e) { toast.error('Failed to load reminders') }
-  finally { loading.value = false }
+  try {
+    reminders.value = await repos.reminders.getByUserId(user.value.id)
+  } catch {
+    toast.error(t.value.reminders.loadError)
+  } finally {
+    loading.value = false
+  }
 }
 
+// Routes creation through CreateBillReminderUseCase domain seam (fixes empty-UUID bypass)
 const handleSubmit = async (data: Partial<BillReminder>) => {
   if (!user.value?.id) return
   saving.value = true
   try {
     if (editingReminder.value) {
-      await repository.update(editingReminder.value.id, data)
-      toast.success('Reminder updated')
+      await repos.reminders.update(editingReminder.value.id, data)
+      toast.success(t.value.reminders.updatedSuccess)
     } else {
-      await repository.add({
-        id: '', userId: user.value.id, title: data.title!, amount: data.amount!,
-        frequency: data.frequency!, nextDueDate: data.nextDueDate!,
-        reminderDays: data.reminderDays || 3, isActive: true,
-        notes: data.notes, createdAt: new Date(), updatedAt: new Date()
-      } as BillReminder)
-      toast.success('Reminder created')
+      const useCase = new CreateBillReminderUseCase(repos.reminders)
+      await useCase.execute({
+        userId: user.value.id,
+        title: data.title!,
+        amount: data.amount!,
+        categoryId: data.categoryId,
+        frequency: data.frequency!,
+        nextDueDate: data.nextDueDate!,
+        reminderDays: data.reminderDays ?? 3,
+        notes: data.notes
+      })
+      toast.success(t.value.reminders.createdSuccess)
     }
-    showForm.value = false
-    editingReminder.value = undefined
+    closeForm()
     await loadReminders()
-  } catch (e) { toast.error('Failed to save') }
-  finally { saving.value = false }
+  } catch {
+    toast.error(t.value.reminders.saveError)
+  } finally {
+    saving.value = false
+  }
 }
 
 const handleDelete = async () => {
   if (!editingReminder.value) return
   try {
-    await repository.delete(editingReminder.value.id)
-    toast.success('Reminder deleted')
-    showForm.value = false
-    editingReminder.value = undefined
+    await repos.reminders.delete(editingReminder.value.id)
+    toast.success(t.value.reminders.deletedSuccess)
+    closeForm()
     await loadReminders()
-  } catch (e) { toast.error('Failed to delete') }
+  } catch {
+    toast.error(t.value.reminders.deleteError)
+  }
 }
 
 const handleToggleActive = async (id: string, isActive: boolean) => {
-  try { await repository.update(id, { isActive }); await loadReminders() }
-  catch (e) { toast.error('Failed to update') }
+  try {
+    await repos.reminders.update(id, { isActive })
+    await loadReminders()
+  } catch {
+    toast.error(t.value.reminders.updateError)
+  }
 }
 
-onMounted(loadReminders)
+const onKeydown = (e: KeyboardEvent) => {
+  if (e.key === 'Escape' && showForm.value) closeForm()
+}
+
+onMounted(() => {
+  loadReminders()
+  document.addEventListener('keydown', onKeydown)
+})
+
+onUnmounted(() => {
+  document.removeEventListener('keydown', onKeydown)
+})
 </script>

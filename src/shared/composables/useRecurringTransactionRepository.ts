@@ -1,8 +1,4 @@
-import { useSupabaseClient } from '#imports'
-import { SupabaseRecurringTransactionRepository } from '~modules/recurring/infrastructure/SupabaseRecurringTransactionRepository'
+import { useRepositories } from './useRepositories'
 
-export function useRecurringTransactionRepository() {
-  const supabase = useSupabaseClient()
-  const repository = new SupabaseRecurringTransactionRepository(supabase)
-  return { repository }
-}
+/** @deprecated Prefer `useRepositories().recurring` */
+export const useRecurringTransactionRepository = () => ({ repository: useRepositories().recurring })

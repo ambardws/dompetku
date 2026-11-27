@@ -1,112 +1,88 @@
 <template>
-  <div class="bg-gray-100 dark:bg-gray-950 pb-16 transition-colors">
-    <div class="max-w-3xl mx-auto bg-white dark:bg-gray-900 min-h-screen shadow-xl px-4 py-6 sm:py-8 pb-24">
-      <!-- Page Header -->
-      <DPageHeader
-        title="Financial Insights"
-        subtitle="AI-powered financial analysis"
-        icon="lightbulb"
-        :show-back-button="true"
-        :user-email="user?.email"
-        @back="handleBack"
-      >
-        <template #actions-menu>
-          <DActionsMenu
-            :show-export="false"
-            @manage-categories="router.push('/categories')"
-            @manage-budgets="router.push('/budgets')"
-            @link-bot="() => {}"
-            @logout="handleLogout"
-          />
-        </template>
-        <template #notification>
-          <DNotificationBell />
-        </template>
-        <template #dark-mode-toggle>
-          <DDarkModeToggle :is-dark="isDark" @toggle="toggleDarkMode" />
-        </template>
-      </DPageHeader>
+  <div class="space-y-6 animate-fade-in">
+    <!-- Header + Segmented Period Switcher -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-ink">{{ t.insights.title }}</h1>
+        <p class="text-xs text-muted mt-1">{{ t.insights.subtitle }}</p>
+      </div>
 
-      <!-- Period Selector -->
-      <div class="mb-5 flex gap-2">
+      <div class="inline-flex p-1 rounded-full bg-tray self-start sm:self-auto">
         <button
           v-for="period in periods"
           :key="period.value"
-          :class="[
-            'flex-1 py-2.5 rounded-lg text-sm font-medium transition-all',
-            selectedPeriod === period.value
-              ? 'bg-blue-600 text-white shadow-sm'
-              : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600'
-          ]"
+          type="button"
           @click="selectedPeriod = period.value"
+          class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors focus-ring whitespace-nowrap"
+          :class="selectedPeriod === period.value
+            ? 'bg-accent-strong text-accent-fg shadow-sm'
+            : 'text-ink-2 hover:text-ink'"
         >
           {{ period.label }}
         </button>
       </div>
-
-      <!-- Insights List -->
-      <DInsightList :insights="insights" :loading="loading" />
     </div>
+
+    <!-- Insights Soft Tray -->
+    <section class="surface-tray">
+      <div v-if="loading" class="space-y-3">
+        <div v-for="i in 3" :key="i" class="h-24 rounded-2xl bg-pill animate-pulse" />
+      </div>
+
+      <div v-else-if="insights.length === 0" class="surface-pill py-12 px-6 text-center space-y-2.5">
+        <div class="w-11 h-11 mx-auto rounded-2xl bg-tray text-muted flex items-center justify-center">
+          <DIcon name="trend" :size="20" />
+        </div>
+        <h2 class="text-sm font-bold text-ink">{{ t.insights.emptyTitle }}</h2>
+        <p class="text-xs text-muted">{{ t.insights.emptyDesc }}</p>
+      </div>
+
+      <div v-else class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <DInsightCard
+          v-for="(item, idx) in insights"
+          :key="idx"
+          :insight="item"
+        />
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch, onMounted } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, watch, onMounted } from 'vue'
 import type { Insight, InsightPeriod } from '~modules/insights/domain/entities/FinancialInsight'
-import { useAuth } from '~shared/composables/useAuth'
-import { useTransactionRepository } from '~shared/composables/useTransactionRepository'
 import { GetFinancialInsightsUseCase } from '~modules/insights/application/use-cases/GetFinancialInsightsUseCase'
-import { useDarkMode } from '~shared/composables/useDarkMode'
-import { useSharedHeader } from '~shared/composables/useSharedHeader'
-import DInsightList from '~modules/insights/ui/organisms/DInsightList.vue'
-import DPageHeader from '~shared/ui/organisms/DPageHeader.vue'
-import DActionsMenu from '~shared/ui/molecules/DActionsMenu.vue'
-import DNotificationBell from '~shared/ui/molecules/DNotificationBell.vue'
-import DDarkModeToggle from '~shared/ui/atoms/DDarkModeToggle.vue'
+import { useAuth } from '~shared/composables/useAuth'
+import { useLocale } from '~shared/composables/useLocale'
+import { useRepositories } from '~shared/composables/useRepositories'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
+import DInsightCard from '~modules/insights/ui/molecules/DInsightCard.vue'
 
-definePageMeta({
-  middleware: [
-    async function (to, from) {
-      if (process.server) return
-      try {
-        const { user, init } = useAuth()
-        if (!user.value) await init()
-        if (!user.value) return navigateTo('/login')
-      } catch (error) {
-        return navigateTo('/login')
-      }
-    }
-  ]
-})
+useHead({ title: 'Wawasan' })
 
-const router = useRouter()
 const { user } = useAuth()
-const transactionRepository = useTransactionRepository()
-const { isDark, toggle: toggleDarkMode } = useDarkMode()
-const { handleLogout } = useSharedHeader()
+const { t } = useLocale()
+const repos = useRepositories()
 
 const insights = ref<Insight[]>([])
 const loading = ref(false)
 const selectedPeriod = ref<InsightPeriod>('current_month')
 
-const periods = [
-  { value: 'current_month' as InsightPeriod, label: 'This Month' },
-  { value: 'last_3_months' as InsightPeriod, label: '3 Months' },
-  { value: 'last_6_months' as InsightPeriod, label: '6 Months' }
-]
-
-const handleBack = () => router.push('/')
+const periods = computed(() => [
+  { value: 'current_month' as InsightPeriod, label: t.value.insights.thisMonth },
+  { value: 'last_3_months' as InsightPeriod, label: t.value.insights.last3Months },
+  { value: 'last_6_months' as InsightPeriod, label: t.value.insights.last6Months }
+])
 
 const loadInsights = async () => {
   if (!user.value?.id) return
   loading.value = true
   try {
-    const useCase = new GetFinancialInsightsUseCase(transactionRepository)
+    const useCase = new GetFinancialInsightsUseCase(repos.transactions)
     const result = await useCase.execute({ userId: user.value.id, period: selectedPeriod.value })
     insights.value = result.insights
-  } catch (e) {
-    console.error('Failed to load insights', e)
+  } catch {
+    insights.value = []
   } finally {
     loading.value = false
   }

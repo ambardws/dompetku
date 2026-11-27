@@ -1,8 +1,4 @@
-import { useSupabaseClient } from '#imports'
-import { TransactionInsightRepository } from '~modules/insights/infrastructure/TransactionInsightRepository'
+import { useRepositories } from './useRepositories'
 
-export function useInsightRepository() {
-  const supabase = useSupabaseClient()
-  const repository = new TransactionInsightRepository(supabase)
-  return { repository }
-}
+/** @deprecated Prefer `useRepositories().insights` */
+export const useInsightRepository = () => ({ repository: useRepositories().insights })

@@ -1,310 +1,397 @@
 <template>
-  <NuxtLayout>
-    <!-- Period Selector -->
-    <div class="mb-5 flex">
-      <DPeriodSelector
-        v-model="currentPeriod"
-      />
-    </div>
-
-    <!-- Summary Cards -->
-    <DSummaryCardsSkeleton v-if="isLoading" class="mb-6" />
-    <DSummaryCards v-else :summary="summary" class="mb-6" />
-
-    <!-- Analytics Section -->
-    <div class="mb-5 bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-      <ClientOnly>
-        <template #fallback>
-          <DAnalyticsCardSkeleton />
-        </template>
-        <DAnalyticsCardSkeleton v-if="isLoadingAnalytics" />
-        <DAnalyticsCard
-          v-else
-          :summary="analyticsSummary"
-          title="Financial Analysis"
-        />
-      </ClientOnly>
-    </div>
-
-    <!-- Recent Transactions -->
-    <div class="bg-white dark:bg-slate-800 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden">
-      <div class="px-5 py-4 border-b border-slate-100 dark:border-slate-700">
-        <div class="flex items-center justify-between">
-          <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 bg-slate-100 dark:bg-slate-700 rounded-lg flex items-center justify-center">
-              <svg class="w-4 h-4 text-slate-600 dark:text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            </div>
-            <h2 class="text-lg font-bold text-slate-800 dark:text-white">Recent Transactions</h2>
+  <div class="space-y-8 animate-fade-in">
+    <!-- Balance Hero 01 · Pure Type (Zero ATM Card, Solid Soft-Editorial Emerald) -->
+    <section class="pb-7 border-b border-rule">
+      <div class="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center gap-2 text-xs text-muted">
+            <span>{{ greetingTime }}, {{ userName }}</span>
+            <span aria-hidden="true">·</span>
+            <span>{{ t.home.totalBalance }}</span>
+            <button
+              type="button"
+              @click="hideBalance = !hideBalance"
+              class="p-1 -m-1 rounded-lg text-muted hover:text-ink transition-colors focus-ring"
+              :aria-label="hideBalance ? t.home.showBalance : t.home.hideBalance"
+            >
+              <DIcon :name="hideBalance ? 'eye-off' : 'eye'" :size="15" />
+            </button>
           </div>
-          <NuxtLink
-            to="/transactions"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-indigo-700 dark:text-slate-300 hover:text-indigo-800 dark:hover:text-white bg-indigo-50 dark:bg-slate-800 hover:bg-indigo-100 dark:hover:bg-slate-700 rounded-lg transition-all duration-200"
-          >
-            View All
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-            </svg>
+
+          <div class="flex items-baseline gap-3 flex-wrap">
+            <h1 class="text-4xl sm:text-5xl font-bold tracking-tighter leading-[1.05] text-ink tabular-nums">
+              {{ hideBalance ? 'Rp ••••••••' : formatMoney(summary.balance) }}
+            </h1>
+            <span
+              v-if="summary.income > 0"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-accent/12 text-accent text-xs font-bold tabular-nums"
+            >
+              <DIcon name="arrow-up-right" :size="13" weight="bold" />
+              <span>{{ summary.savingsRate }}% {{ t.home.saved.toLowerCase() }}</span>
+            </span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-2 text-xs">
+            <span>
+              <span class="text-muted">{{ t.home.income }}</span>
+              <strong class="text-accent tabular-nums ml-1.5">
+                {{ hideBalance ? '+••••' : formatMoney(summary.income, { type: 'income' }) }}
+              </strong>
+            </span>
+            <span class="w-px h-3 bg-rule" aria-hidden="true" />
+            <span>
+              <span class="text-muted">{{ t.home.expense }}</span>
+              <strong class="text-expense tabular-nums ml-1.5">
+                {{ hideBalance ? '-••••' : formatMoney(summary.expense, { type: 'expense' }) }}
+              </strong>
+            </span>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <NuxtLink to="/transactions/add" class="btn btn-primary text-xs">
+            <DIcon name="plus" :size="15" weight="bold" />
+            <span>{{ t.home.record }}</span>
+          </NuxtLink>
+          <NuxtLink to="/transactions/add?scan=1" class="btn btn-secondary text-xs">
+            <DIcon name="scan" :size="15" />
+            <span>{{ t.home.scanReceipt }}</span>
           </NuxtLink>
         </div>
       </div>
-      <ClientOnly>
-        <template #fallback>
-          <DTransactionListSkeleton />
-        </template>
-        <DTransactionList
-          :transactions="recentTransactions"
-          :loading="isLoading"
-          @edit="handleEditTransaction"
-          @delete="handleDeleteTransaction"
-        />
-      </ClientOnly>
-      <div v-if="!isLoading && recentTransactions.length === 0" class="px-5 py-8 text-center">
-        <p class="text-slate-500 mb-3">No transactions yet</p>
-        <button
-          @click="router.push('/transactions/add')"
-          class="inline-flex items-center gap-2 px-4 py-2 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg transition-colors dark:bg-slate-700 dark:hover:bg-slate-600 shadow-sm hover:shadow"
-        >
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-          </svg>
-          Add Transaction
-        </button>
+
+      <!-- Minimal Single-Line Cashflow Proportion Track -->
+      <div class="mt-6 flex flex-col sm:flex-row sm:items-center gap-4">
+        <div class="flex-1 h-1.5 rounded-full bg-tray overflow-hidden flex gap-0.5">
+          <div
+            class="h-full bg-accent rounded-l-full transition-all duration-500"
+            :style="{ width: `${cashflowBar.incomePct}%` }"
+          />
+          <div
+            class="h-full bg-expense/80 rounded-r-full transition-all duration-500"
+            :style="{ width: `${cashflowBar.expensePct}%` }"
+          />
+        </div>
+        <div class="w-full sm:w-64 shrink-0">
+          <DPeriodSelector v-model="currentPeriod" />
+        </div>
       </div>
+    </section>
+
+    <!-- Asymmetric Desktop Bento (7 : 5) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column (7/12): Recent Activity -->
+      <section class="lg:col-span-7 surface-tray space-y-3">
+        <div class="flex items-center justify-between px-1">
+          <div class="flex items-center gap-2">
+            <h2 class="text-sm font-bold text-ink">{{ t.home.recentActivity }}</h2>
+            <span class="px-2 py-0.5 rounded-full bg-accent/12 text-accent text-[11px] font-bold tabular-nums">
+              {{ transactions.length }}
+            </span>
+          </div>
+          <NuxtLink
+            to="/transactions"
+            class="text-xs font-semibold text-accent hover:underline focus-ring rounded"
+          >
+            {{ t.common.seeAll }}
+          </NuxtLink>
+        </div>
+
+        <ClientOnly>
+          <template #fallback>
+            <DTransactionListSkeleton />
+          </template>
+
+          <div v-if="isLoading" class="space-y-2.5">
+            <div v-for="i in 4" :key="i" class="h-16 rounded-2xl bg-pill animate-pulse" />
+          </div>
+
+          <div v-else-if="recentTransactions.length > 0" class="space-y-2.5">
+            <DTransactionRow
+              v-for="item in recentTransactions"
+              :key="item.id"
+              :transaction="item"
+              @edit="handleEditTransaction"
+              @delete="handleDeleteTransaction"
+            />
+          </div>
+
+          <div v-else class="surface-pill py-10 px-6 text-center space-y-3">
+            <div class="w-11 h-11 mx-auto rounded-2xl bg-tray text-muted flex items-center justify-center">
+              <DIcon name="list" :size="20" />
+            </div>
+            <div>
+              <p class="text-sm font-bold text-ink">{{ t.home.emptyTitle }}</p>
+              <p class="text-xs text-muted mt-1">{{ t.home.emptyDesc }}</p>
+            </div>
+            <NuxtLink to="/transactions/add" class="btn btn-primary text-xs">
+              <DIcon name="plus" :size="14" weight="bold" />
+              <span>{{ t.home.recordFirst }}</span>
+            </NuxtLink>
+          </div>
+        </ClientOnly>
+      </section>
+
+      <!-- Right Column (5/12): Budget Health + Upcoming Bills -->
+      <aside class="lg:col-span-5 space-y-5">
+        <!-- Budget Health Snapshot -->
+        <section class="surface-tray space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-bold text-ink">{{ t.home.budgetHealth }}</h2>
+            <NuxtLink
+              to="/budgets"
+              class="text-xs font-semibold text-accent hover:underline focus-ring rounded"
+            >
+              {{ t.common.manage }}
+            </NuxtLink>
+          </div>
+
+          <div v-if="isLoadingSide" class="surface-pill p-4 space-y-3">
+            <div class="h-4 w-1/2 rounded bg-tray animate-pulse" />
+            <div class="h-2.5 w-full rounded-full bg-tray animate-pulse" />
+          </div>
+
+          <div v-else-if="budgetSnapshots.length > 0" class="surface-pill p-4 space-y-3.5">
+            <div v-for="item in budgetSnapshots" :key="item.id" class="space-y-1.5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-semibold text-ink truncate">{{ item.name }}</span>
+                <span
+                  class="font-bold tabular-nums shrink-0"
+                  :class="item.percentage >= 100 ? 'text-expense' : item.percentage >= 80 ? 'text-warning' : 'text-accent'"
+                >
+                  {{ item.percentage }}%
+                </span>
+              </div>
+              <div class="h-2 rounded-full bg-tray overflow-hidden">
+                <div
+                  class="h-full rounded-full transition-all duration-500"
+                  :class="item.percentage >= 100 ? 'bg-expense' : item.percentage >= 80 ? 'bg-warning' : 'bg-accent'"
+                  :style="{ width: `${Math.min(item.percentage, 100)}%` }"
+                />
+              </div>
+              <p class="text-[11px] text-muted tabular-nums">
+                {{ formatMoneyCompact(item.spent) }} / {{ formatMoneyCompact(item.limit) }}
+              </p>
+            </div>
+          </div>
+
+          <div v-else class="surface-pill p-5 text-center space-y-2.5">
+            <p class="text-xs font-medium text-muted">{{ t.home.noBudgetsYet }}</p>
+            <NuxtLink to="/budgets" class="btn btn-secondary text-xs py-1.5 px-4">
+              {{ t.home.setBudget }}
+            </NuxtLink>
+          </div>
+        </section>
+
+        <!-- Upcoming Bill Reminders -->
+        <section class="surface-tray space-y-3">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-bold text-ink">{{ t.home.upcomingBills }}</h2>
+            <NuxtLink
+              to="/reminders"
+              class="text-xs font-semibold text-accent hover:underline focus-ring rounded"
+            >
+              {{ t.common.manage }}
+            </NuxtLink>
+          </div>
+
+          <div v-if="isLoadingSide" class="space-y-2">
+            <div class="h-14 rounded-2xl bg-pill animate-pulse" />
+          </div>
+
+          <div v-else-if="upcomingReminders.length > 0" class="space-y-2">
+            <div
+              v-for="bill in upcomingReminders"
+              :key="bill.id"
+              class="surface-pill px-3.5 py-3 flex items-center justify-between gap-3"
+            >
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-accent/12 text-accent flex items-center justify-center shrink-0">
+                  <DIcon name="bell" :size="16" />
+                </div>
+                <div class="min-w-0">
+                  <p class="text-xs font-bold text-ink truncate">{{ bill.title }}</p>
+                  <p class="text-[11px] text-muted mt-0.5">{{ formatDate(bill.nextDueDate) }}</p>
+                </div>
+              </div>
+              <span class="text-xs font-bold text-ink tabular-nums shrink-0">
+                {{ formatMoney(bill.amount) }}
+              </span>
+            </div>
+          </div>
+
+          <div v-else class="surface-pill p-5 text-center space-y-2.5">
+            <p class="text-xs font-medium text-muted">{{ t.home.noBillsYet }}</p>
+            <NuxtLink to="/reminders" class="btn btn-secondary text-xs py-1.5 px-4">
+              {{ t.home.addReminder }}
+            </NuxtLink>
+          </div>
+        </section>
+      </aside>
     </div>
-  </NuxtLayout>
+  </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, provide } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useTransactionRepository } from '~shared/composables/useTransactionRepository'
-import { useCategoryRepository } from '~shared/composables/useCategoryRepository'
-import { GetTransactionsByPeriodUseCase } from '~modules/transactions/application/use-cases/GetTransactionsByPeriodUseCase'
-import { GetCategoryAnalyticsUseCase } from '~modules/analytics/application/use-cases/GetCategoryAnalyticsUseCase'
 import type { Transaction } from '~modules/transactions/domain/entities/Transaction'
-import type { AnalyticsSummary } from '~modules/analytics/domain/entities/CategoryAnalytics'
-import type { PeriodValue } from '~modules/analytics/ui/molecules/DPeriodSelector.vue'
-import DTransactionList from '~modules/transactions/ui/organisms/DTransactionList.vue'
-import DTransactionListSkeleton from '~modules/transactions/ui/organisms/DTransactionListSkeleton.vue'
-import DAnalyticsCard from '~modules/analytics/ui/organisms/DAnalyticsCard.vue'
-import DPeriodSelector from '~modules/analytics/ui/molecules/DPeriodSelector.vue'
-import DSummaryCards from '~shared/ui/molecules/DSummaryCards.vue'
-import DSummaryCardsSkeleton from '~shared/ui/molecules/DSummaryCardsSkeleton.vue'
-import DAnalyticsCardSkeleton from '~shared/ui/organisms/DAnalyticsCardSkeleton.vue'
+import type { BillReminder } from '~modules/reminders/domain/entities/BillReminder'
+import { GetBudgetStatusUseCase } from '~modules/budgets/application/use-cases/GetBudgetStatusUseCase'
 import { useAuth } from '~shared/composables/useAuth'
-import { useToast } from '~~/src/shared/composables/useToast'
+import { useLocale } from '~shared/composables/useLocale'
+import { useToast } from '~shared/composables/useToast'
 import { useConfirm } from '~shared/composables/useConfirm'
-import { useTransactionRealtime } from '~shared/composables/useTransactionRealtime'
-import { useNotifications } from '~shared/composables/useNotifications'
-import { useHeaderActions } from '~shared/composables/useHeaderActions'
+import { useRepositories } from '~shared/composables/useRepositories'
+import { useTransactionLedger } from '~shared/composables/useTransactionLedger'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
+import DPeriodSelector from '~modules/analytics/ui/molecules/DPeriodSelector.vue'
+import DTransactionRow from '~modules/transactions/ui/molecules/DTransactionRow.vue'
+import DTransactionListSkeleton from '~modules/transactions/ui/organisms/DTransactionListSkeleton.vue'
 
-// Define layout and page meta
-definePageMeta({
-  layout: 'default'
-})
+useHead({ title: 'Beranda' })
 
-// Page meta for layout
-const pageMeta = {
-  title: 'Dompetku',
-  subtitle: 'Manage your finances wisely',
-  icon: 'wallet',
-  showBackButton: false,
-  showActionsMenu: true,
-  showBudgetLink: true,
-  showFAB: true
-}
-
-// Make pageMeta available to layout via provide
-provide('pageMeta', pageMeta)
-
-const { user, logout } = useAuth()
-const transactionRepository = useTransactionRepository()
-const categoryRepository = useCategoryRepository()
 const router = useRouter()
+const { user } = useAuth()
+const { t, formatMoney, formatMoneyCompact, formatDate } = useLocale()
 const toast = useToast()
 const confirm = useConfirm()
-const { subscribe: subscribeToTransactions } = useTransactionRealtime()
-const { addNotification } = useNotifications()
+const repos = useRepositories()
 
-// Header actions (export, bot link)
 const {
-  showBotLinkDialog,
-  isGeneratingToken,
-  linkToken,
-  botLinkError,
-  botTokenTimeRemaining,
-  handleExport,
-  setTransactions,
-  openBotLinkDialog,
-  handleGenerateLinkToken,
-  handleCopyToken
-} = useHeaderActions()
+  transactions,
+  currentPeriod,
+  summary,
+  isLoading,
+  load: loadLedger,
+  remove: removeTransaction,
+  ensureRealtime
+} = useTransactionLedger()
 
-// Make available to layout
-provide('headerActions', {
-  showBotLinkDialog,
-  isGeneratingToken,
-  linkToken,
-  botLinkError,
-  botTokenTimeRemaining,
-  handleExport,
-  openBotLinkDialog,
-  handleGenerateLinkToken,
-  handleCopyToken
+const hideBalance = ref(false)
+const isLoadingSide = ref(false)
+const budgetSnapshots = ref<Array<{ id: string; name: string; spent: number; limit: number; percentage: number }>>([])
+const upcomingReminders = ref<BillReminder[]>([])
+
+const userName = computed(() => {
+  const name = user.value?.email?.split('@')[0] || 'Kamu'
+  return name.charAt(0).toUpperCase() + name.slice(1)
 })
 
-const transactions = ref<Transaction[]>([])
-
-// Watch transactions and update global state for export
-watch(transactions, (newTransactions) => {
-  console.log('Transactions updated, calling setTransactions with:', newTransactions.length)
-  setTransactions(newTransactions)
-}, { deep: true })
-const analyticsSummary = ref<AnalyticsSummary | null>(null)
-const currentPeriod = ref<PeriodValue>({
-  from: new Date(new Date().getFullYear(), new Date().getMonth(), 1), // 1st of this month
-  to: new Date(), // Today
-})
-const isLoading = ref(false)
-const isLoadingAnalytics = ref(false)
-
-// Watch for period changes and reload data
-watch(currentPeriod, async () => {
-  await Promise.all([loadTransactions(), loadAnalytics()])
-}, { deep: true })
-
-// Show only recent 5 transactions on dashboard
-const recentTransactions = computed(() => {
-  return transactions.value.slice(0, 5)
+const greetingTime = computed(() => {
+  const hour = new Date().getHours()
+  if (hour < 12) return t.value.home.morning
+  if (hour < 18) return t.value.home.afternoon
+  return t.value.home.evening
 })
 
-const summary = computed(() => {
-  const income = transactions.value
-    .filter(t => t.type === 'income')
-    .reduce((sum, t) => sum + t.amount, 0)
+const recentTransactions = computed(() => transactions.value.slice(0, 6))
 
-  const expense = transactions.value
-    .filter(t => t.type === 'expense')
-    .reduce((sum, t) => sum + t.amount, 0)
-
-  return {
-    income,
-    expense,
-    balance: income - expense
-  }
+const cashflowBar = computed(() => {
+  const total = summary.value.income + summary.value.expense
+  if (total === 0) return { incomePct: 0, expensePct: 0 }
+  const incomePct = Math.round((summary.value.income / total) * 100)
+  return { incomePct, expensePct: 100 - incomePct }
 })
 
-const formatAmount = (amount: number): string => {
-  return Math.abs(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-}
-
-const loadTransactions = async () => {
+const loadSideWidgets = async () => {
   if (!user.value?.id) return
-
-  isLoading.value = true
+  isLoadingSide.value = true
   try {
-    const useCase = new GetTransactionsByPeriodUseCase(transactionRepository)
+    const [allBudgets, allCategories, allReminders] = await Promise.all([
+      repos.budgets.getByUserId(user.value.id),
+      repos.categories.getByUserId(user.value.id),
+      repos.reminders.getByUserId(user.value.id)
+    ])
 
-    transactions.value = await useCase.execute({
-      userId: user.value.id,
-      from: currentPeriod.value.from,
-      to: currentPeriod.value.to
-    })
-  } catch (error) {
-    toast.error('Failed to load transactions')
+    const now = new Date()
+    const startDate = new Date(now.getFullYear(), now.getMonth(), 1)
+    const endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999)
+    const statusUseCase = new GetBudgetStatusUseCase(repos.budgets, repos.transactions, repos.categories)
+
+    const items = await Promise.all(
+      allBudgets.slice(0, 3).map(async (budget) => {
+        const cat = allCategories.find(c => c.id === budget.categoryId)
+        if (!cat) return null
+        try {
+          const st = await statusUseCase.execute({
+            userId: user.value!.id,
+            categoryId: budget.categoryId,
+            startDate,
+            endDate
+          })
+          return {
+            id: budget.id,
+            name: cat.name,
+            spent: st.spent,
+            limit: budget.amount,
+            percentage: st.percentage
+          }
+        } catch {
+          return null
+        }
+      })
+    )
+
+    budgetSnapshots.value = items.filter((x): x is NonNullable<typeof x> => x !== null)
+    upcomingReminders.value = allReminders
+      .filter(r => r.isActive)
+      .sort((a, b) => new Date(a.nextDueDate).getTime() - new Date(b.nextDueDate).getTime())
+      .slice(0, 3)
+  } catch {
+    // Non-blocking secondary widgets
   } finally {
-    isLoading.value = false
+    isLoadingSide.value = false
   }
 }
 
-const loadAnalytics = async () => {
+const refreshAll = async (force = false) => {
   if (!user.value?.id) return
-
-  isLoadingAnalytics.value = true
   try {
-    const useCase = new GetCategoryAnalyticsUseCase(transactionRepository, categoryRepository)
-
-    analyticsSummary.value = await useCase.execute({
-      userId: user.value.id,
-      from: currentPeriod.value.from,
-      to: currentPeriod.value.to
-    })
-  } catch (error) {
-    toast.error('Failed to load analytics')
-  } finally {
-    isLoadingAnalytics.value = false
+    await Promise.all([
+      loadLedger(user.value.id, { force }),
+      loadSideWidgets()
+    ])
+  } catch {
+    toast.error(t.value.transactions.loadError)
   }
 }
 
-const handleEditTransaction = (transaction: Transaction) => {
-  router.push(`/transactions/add?edit=${transaction.id}`)
+watch(currentPeriod, () => refreshAll(true), { deep: true })
+
+const handleEditTransaction = (item: Transaction) => {
+  router.push(`/transactions/add?edit=${item.id}`)
 }
 
-const handleDeleteTransaction = async (transaction: Transaction) => {
+const handleDeleteTransaction = async (item: Transaction) => {
   const confirmed = await confirm.danger(
-    'Delete Transaction',
-    `Are you sure you want to delete this ${transaction.type === 'income' ? 'income' : 'expense'} transaction of Rp ${formatAmount(transaction.amount)}? This action cannot be undone.`,
-    'Yes, Delete',
-    'Cancel'
+    t.value.transactions.deleteTitle,
+    `${item.category} (${formatMoney(item.amount)}): ${t.value.transactions.deleteConfirm}`,
+    t.value.common.delete,
+    t.value.common.cancel
   )
-
-  if (!confirmed) return
+  if (!confirmed || !user.value?.id) return
 
   try {
-    await transactionRepository.delete(transaction.id)
-    await Promise.all([loadTransactions(), loadAnalytics()])
-    toast.success('Transaction deleted successfully')
-  } catch (error) {
-    toast.error('Failed to delete transaction')
+    await removeTransaction(user.value.id, item.id)
+    await loadSideWidgets()
+    toast.success(t.value.transactions.deletedSuccess)
+  } catch {
+    toast.error(t.value.transactions.deleteError)
   }
 }
 
 onMounted(async () => {
-  if (user.value) {
-    await Promise.all([loadTransactions(), loadAnalytics()])
-  }
-
-  // Setup realtime subscription for transactions
   if (user.value?.id) {
-    subscribeToTransactions(user.value.id, {
-      onInsert: async (payload) => {
-        // Show notification for new transaction
-        const amount = payload.amount.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-        const typeText = payload.type === 'income' ? 'Income' : 'Expense'
-        const category = payload.category
-
-        // Show toast notification
-        toast.success(`New transaction: Rp ${amount}`)
-
-        // Add to notification center
-        addNotification({
-          title: `New ${typeText}`,
-          message: `${category} - Rp ${amount}`,
-          type: 'success',
-        })
-
-        // Reload data to get the latest transactions
-        await Promise.all([loadTransactions(), loadAnalytics()])
-      },
-      onUpdate: async () => {
-        // Reload data when transaction is updated
-        await Promise.all([loadTransactions(), loadAnalytics()])
-      },
-      onDelete: async () => {
-        // Reload data when transaction is deleted
-        await Promise.all([loadTransactions(), loadAnalytics()])
-      }
-    })
+    await refreshAll()
+    ensureRealtime(user.value.id, loadSideWidgets)
   }
 })
 
-// Watch for user to be available (for initial load if auth takes time)
-watch(user, (newUser) => {
-  if (newUser) {
-    loadTransactions()
-    loadAnalytics()
+watch(user, async (u) => {
+  if (u?.id) {
+    await refreshAll()
+    ensureRealtime(u.id, loadSideWidgets)
   }
 })
 </script>

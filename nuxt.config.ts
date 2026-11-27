@@ -14,6 +14,16 @@ export default defineNuxtConfig({
     '~shared': fileURLToPath(new URL('./src/shared', import.meta.url)),
   },
 
+  // Self-hosted fonts for instant offline PWA rendering
+  css: [
+    '@fontsource/plus-jakarta-sans/400.css',
+    '@fontsource/plus-jakarta-sans/500.css',
+    '@fontsource/plus-jakarta-sans/600.css',
+    '@fontsource/plus-jakarta-sans/700.css',
+    '@fontsource/jetbrains-mono/500.css',
+    '@fontsource/jetbrains-mono/600.css',
+  ],
+
   // SSR configuration
   ssr: true,
 
@@ -30,9 +40,9 @@ export default defineNuxtConfig({
     '@vite-pwa/nuxt'
   ],
 
-  // TailwindCSS configuration
+  // TailwindCSS configuration (explicit root path since srcDir is 'app/')
   tailwindcss: {
-    cssPath: '~/assets/css/tailwind.css',
+    cssPath: fileURLToPath(new URL('./assets/css/tailwind.css', import.meta.url)),
     configPath: 'tailwind.config.ts'
   },
 
@@ -42,9 +52,9 @@ export default defineNuxtConfig({
     key: process.env.SUPABASE_KEY,
     redirect: false,
     redirectOptions: {
-      login: '/auth/login',
+      login: '/login',
       callback: '/auth/callback',
-      exclude: ['/', '/auth/*', '/categories', '/transactions', '/transactions/recurring', '/reminders', '/insights']
+      exclude: ['/', '/login', '/register', '/categories', '/transactions', '/transactions/recurring', '/budgets', '/reminders', '/insights']
     }
   },
 
@@ -71,10 +81,15 @@ export default defineNuxtConfig({
       meta: [
         { charset: 'utf-8' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'description', content: 'Personal finance tracker PWA' },
+        { name: 'description', content: 'Kelola arus kas, anggaran, dan tagihan harian dengan tenang.' },
+        { name: 'theme-color', content: '#0C5742' },
+        { property: 'og:type', content: 'website' },
+        { property: 'og:title', content: 'Dompetku — Personal Finance Manager' },
+        { property: 'og:description', content: 'Kelola arus kas, anggaran, dan tagihan harian dengan tenang.' },
+        { property: 'og:image', content: '/icon-512.png' }
       ],
       link: [
-        { rel: 'icon', type: 'image/x-icon', href: '/favicon.png' },
+        { rel: 'icon', type: 'image/png', href: '/favicon.png' },
         { rel: 'manifest', href: '/manifest.webmanifest' }
       ]
     }
@@ -86,8 +101,8 @@ export default defineNuxtConfig({
     manifest: {
       name: 'Dompetku - Personal Finance Manager',
       short_name: 'Dompetku',
-      description: 'Kelola keuangan dengan mudah',
-      theme_color: '#10b981',
+      description: 'Kelola arus kas, anggaran, dan tagihan harian dengan tenang',
+      theme_color: '#0C5742',
       background_color: '#ffffff',
       display: 'standalone',
       orientation: 'portrait',
@@ -122,7 +137,7 @@ export default defineNuxtConfig({
     },
     workbox: {
       navigateFallback: '/',
-      globPatterns: ['**/*.{js,css,html,png,svg,ico}'],
+      globPatterns: ['**/*.{js,css,html,png,svg,ico,woff2}'],
       runtimeCaching: [
         {
           urlPattern: /^https:\/\/.*\.supabase\.co\/.*/i,

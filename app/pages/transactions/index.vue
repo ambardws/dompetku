@@ -1,345 +1,236 @@
 <template>
-  <div class="bg-gray-100 dark:bg-gray-950 pb-16 transition-colors">
-    <div class="w-full bg-white dark:bg-gray-900 min-h-screen px-4 py-6 sm:py-8 pb-24">
-      <!-- Page Header -->
-      <DPageHeader
-        title="Transaction History"
-        subtitle="View and manage all your transactions"
-        icon="list"
-        :user-email="user?.email"
-      >
-        <template #actions-menu>
-          <DActionsMenu
-            @export="(format) => handleExport(transactions, format)"
-            @manage-categories="router.push('/categories')"
-            @manage-budgets="router.push('/budgets')"
-            @link-bot="openBotLinkDialog"
-            @logout="handleLogout"
-          />
-        </template>
-        <template #notification>
-          <DNotificationBell />
-        </template>
-        <template #dark-mode-toggle>
-          <DDarkModeToggle :is-dark="isDark" @toggle="toggleDarkMode" />
-        </template>
-      </DPageHeader>
+  <div class="space-y-6 animate-fade-in">
+    <!-- Header Row -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-ink">{{ t.transactions.title }}</h1>
+        <p class="text-xs text-muted mt-1">{{ t.transactions.subtitle }}</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <NuxtLink to="/transactions/add?scan=1" class="btn btn-secondary text-xs">
+          <DIcon name="scan" :size="15" />
+          <span>{{ t.home.scanReceipt }}</span>
+        </NuxtLink>
+        <NuxtLink to="/transactions/add" class="btn btn-primary text-xs">
+          <DIcon name="plus" :size="15" weight="bold" />
+          <span>{{ t.home.record }}</span>
+        </NuxtLink>
+      </div>
+    </div>
 
-      <!-- Period Selector -->
-      <div class="mb-4 flex">
-        <DPeriodSelector
-          v-model="currentPeriod"
-        />
+    <!-- Compact Period + Summary Strip -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+      <div class="lg:col-span-5">
+        <DPeriodSelector v-model="currentPeriod" />
+      </div>
+      <div class="lg:col-span-7 border border-rule rounded-2xl grid grid-cols-3 divide-x divide-rule bg-pill">
+        <div class="px-3.5 py-2.5">
+          <p class="text-[11px] text-muted">{{ t.home.totalBalance }}</p>
+          <p class="text-sm font-bold text-ink tabular-nums mt-0.5 truncate">{{ formatMoneyCompact(summary.balance) }}</p>
+        </div>
+        <div class="px-3.5 py-2.5">
+          <p class="text-[11px] text-muted">{{ t.home.income }}</p>
+          <p class="text-sm font-bold text-accent tabular-nums mt-0.5 truncate">+{{ formatMoneyCompact(summary.income) }}</p>
+        </div>
+        <div class="px-3.5 py-2.5">
+          <p class="text-[11px] text-muted">{{ t.home.expense }}</p>
+          <p class="text-sm font-bold text-expense tabular-nums mt-0.5 truncate">-{{ formatMoneyCompact(summary.expense) }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Recurring Transactions Shortcut (Unified Emerald) -->
+    <NuxtLink
+      to="/transactions/recurring"
+      class="flex items-center justify-between px-4 py-3.5 rounded-2xl bg-tray hover:bg-tray-hover transition-colors group focus-ring"
+    >
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-accent/12 text-accent flex items-center justify-center shrink-0">
+          <DIcon name="repeat" :size="18" />
+        </div>
+        <div>
+          <p class="text-xs font-bold text-ink">{{ t.transactions.recurringTitle }}</p>
+          <p class="text-xs text-muted">{{ t.transactions.recurringDesc }}</p>
+        </div>
+      </div>
+      <DIcon name="chevron-right" :size="16" class="text-muted group-hover:translate-x-0.5 transition-transform" />
+    </NuxtLink>
+
+    <!-- Search + Type & Category Filters -->
+    <div class="space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div class="flex-1 relative">
+          <DIcon name="search" :size="16" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted" />
+          <input
+            v-model="searchQuery"
+            type="search"
+            :placeholder="t.transactions.searchPlaceholder"
+            class="w-full rounded-full bg-tray border border-transparent focus:border-accent focus:bg-pill pl-10 pr-4 py-2 text-xs text-ink placeholder:text-muted focus:outline-none transition-colors"
+          />
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <button
+            v-for="opt in typeFilters"
+            :key="opt.value"
+            type="button"
+            @click="selectedType = opt.value"
+            class="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors active:scale-95 focus-ring"
+            :class="selectedType === opt.value
+              ? 'bg-accent-strong text-accent-fg'
+              : 'bg-tray text-ink-2 hover:bg-tray-hover'"
+          >
+            {{ opt.label }}
+          </button>
+        </div>
       </div>
 
-      <!-- Summary Cards -->
-      <DSummaryCardsSkeleton v-if="isLoading" class="mb-6" />
-      <DSummaryCards v-else :summary="summary" class="mb-6" />
+      <DCategoryFilter
+        v-model="selectedCategory"
+        :categories="categories"
+        :loading="isLoadingCategories"
+      />
+    </div>
 
-      <!-- Recurring Transactions Link -->
-      <NuxtLink
-        to="/transactions/recurring"
-        class="flex items-center justify-between p-4 mb-4 bg-indigo-50 dark:bg-indigo-900/20 hover:bg-indigo-100 dark:hover:bg-indigo-900/30 rounded-xl border border-indigo-200 dark:border-indigo-800 transition-all duration-200 group"
-      >
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 bg-indigo-100 dark:bg-indigo-900/40 rounded-lg flex items-center justify-center">
-            <svg class="w-5 h-5 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-          </div>
-          <div>
-            <p class="font-semibold text-indigo-900 dark:text-indigo-100">Recurring Transactions</p>
-            <p class="text-sm text-indigo-600 dark:text-indigo-400">Automated regular transactions</p>
-          </div>
-        </div>
-        <svg class="w-5 h-5 text-indigo-400 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
-        </svg>
-      </NuxtLink>
+    <!-- Transaction List Soft Tray -->
+    <section class="surface-tray space-y-3">
+      <div class="flex items-center justify-between px-1">
+        <h2 class="text-sm font-bold text-ink">{{ t.transactions.allTransactions }}</h2>
+        <span class="text-xs font-semibold text-muted tabular-nums">
+          {{ filteredTransactions.length }} {{ t.transactions.countLabel }}
+        </span>
+      </div>
 
-      <!-- Transaction List -->
-      <div class="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 overflow-hidden">
-        <div class="px-5 py-4 border-b border-gray-100 dark:border-gray-700">
-          <div class="flex items-center justify-between mb-3">
-            <div class="flex items-center gap-2.5">
-              <div class="w-8 h-8 bg-gray-100 dark:bg-gray-700 rounded-lg flex items-center justify-center">
-                <svg class="w-4 h-4 text-gray-700 dark:text-gray-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002 2V7a2 2 0 002-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 002" />
-                </svg>
-              </div>
-              <h2 class="text-lg font-bold text-gray-900 dark:text-white">All Transactions</h2>
-            </div>
-            <span class="text-sm text-gray-500 dark:text-gray-400">
-              {{ allTransactions.length }} transaction{{ allTransactions.length !== 1 ? 's' : '' }}
-            </span>
-          </div>
+      <div v-if="isLoading" class="space-y-2.5">
+        <div v-for="i in 5" :key="i" class="h-16 rounded-2xl bg-pill animate-pulse" />
+      </div>
 
-          <!-- Category Filter -->
-          <DCategoryFilter
-            v-model="selectedCategory"
-            :categories="categories"
-            :loading="isLoadingCategories"
-          />
-        </div>
-        <DTransactionList
-          :transactions="transactions"
-          :loading="isLoading"
+      <div v-else-if="filteredTransactions.length > 0" class="space-y-2.5">
+        <DTransactionRow
+          v-for="item in filteredTransactions"
+          :key="item.id"
+          :transaction="item"
           @edit="handleEditTransaction"
           @delete="handleDeleteTransaction"
         />
       </div>
-    </div>
 
-    <!-- Bot Link Dialog -->
-    <DBotLinkDialog
-      v-model="showBotLinkDialog"
-      :token="linkToken"
-      :is-generating="isGeneratingToken"
-      :error="botLinkError"
-      :time-remaining="botTokenTimeRemaining"
-      @retry="handleGenerateLinkToken"
-      @copy="handleCopyToken"
-    />
-
-    <!-- Floating Action Button -->
-    <DFloatingActionButton to="/transactions/add" />
+      <div v-else class="surface-pill py-12 px-6 text-center space-y-2">
+        <p class="text-sm font-bold text-ink">{{ t.transactions.emptyTitle }}</p>
+        <p class="text-xs text-muted">{{ t.transactions.emptyDesc }}</p>
+      </div>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, watch, provide } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { useTransactionRepository } from '~shared/composables/useTransactionRepository'
-import { useCategoryRepository } from '~shared/composables/useCategoryRepository'
-import { GetTransactionsByPeriodUseCase } from '~modules/transactions/application/use-cases/GetTransactionsByPeriodUseCase'
 import type { Transaction } from '~modules/transactions/domain/entities/Transaction'
-import type { PeriodValue } from '~modules/analytics/ui/molecules/DPeriodSelector.vue'
-import DTransactionList from '~modules/transactions/ui/organisms/DTransactionList.vue'
-import DPeriodSelector from '~modules/analytics/ui/molecules/DPeriodSelector.vue'
-import DPageHeader from '~shared/ui/organisms/DPageHeader.vue'
-import DSummaryCards from '~shared/ui/molecules/DSummaryCards.vue'
-import DSummaryCardsSkeleton from '~shared/ui/molecules/DSummaryCardsSkeleton.vue'
-import DActionsMenu from '~shared/ui/molecules/DActionsMenu.vue'
-import DBotLinkDialog from '~shared/ui/molecules/DBotLinkDialog.vue'
-import DDarkModeToggle from '~shared/ui/atoms/DDarkModeToggle.vue'
-import DNotificationBell from '~shared/ui/molecules/DNotificationBell.vue'
-import DFloatingActionButton from '~shared/ui/atoms/DFloatingActionButton.vue'
-import DCategoryFilter from '~modules/transactions/ui/molecules/DCategoryFilter.vue'
-import { useAuth } from '~shared/composables/useAuth'
-import { useToast } from '~~/src/shared/composables/useToast'
-import { useDarkMode } from '~shared/composables/useDarkMode'
-import { useConfirm } from '~shared/composables/useConfirm'
-import { useTransactionRealtime } from '~shared/composables/useTransactionRealtime'
 import type { Category } from '~modules/categories/domain/entities/Category'
-import { useSharedHeader } from '~shared/composables/useSharedHeader'
-import { useHeaderActions } from '~shared/composables/useHeaderActions'
+import { useAuth } from '~shared/composables/useAuth'
+import { useLocale } from '~shared/composables/useLocale'
+import { useToast } from '~shared/composables/useToast'
+import { useConfirm } from '~shared/composables/useConfirm'
+import { useRepositories } from '~shared/composables/useRepositories'
+import { useTransactionLedger } from '~shared/composables/useTransactionLedger'
+import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
+import DPeriodSelector from '~modules/analytics/ui/molecules/DPeriodSelector.vue'
+import DCategoryFilter from '~modules/transactions/ui/molecules/DCategoryFilter.vue'
+import DTransactionRow from '~modules/transactions/ui/molecules/DTransactionRow.vue'
 
-// Add auth middleware
-definePageMeta({
-  middleware: [
-    async function (to, from) {
-      // Only run on client-side to avoid SSR issues
-      if (process.server) {
-        return
-      }
+useHead({ title: 'Transaksi' })
 
-      try {
-        const { user, init } = useAuth()
-
-        // Initialize auth session if not already loaded
-        if (!user.value) {
-          await init()
-        }
-
-        if (!user.value) {
-          return navigateTo('/login')
-        }
-      } catch (error) {
-        return navigateTo('/login')
-      }
-    }
-  ]
-})
-
-const { user } = useAuth()
-const transactionRepository = useTransactionRepository()
-const categoryRepository = useCategoryRepository()
 const router = useRouter()
+const { user } = useAuth()
+const { t, formatMoney, formatMoneyCompact } = useLocale()
 const toast = useToast()
-const { isDark, toggle: toggleDarkMode } = useDarkMode()
 const confirm = useConfirm()
-const { subscribe: subscribeToTransactions } = useTransactionRealtime()
-const { handleLogout } = useSharedHeader()
+const repos = useRepositories()
 
-// Header actions (export, bot link)
 const {
-  showBotLinkDialog,
-  isGeneratingToken,
-  linkToken,
-  botLinkError,
-  botTokenTimeRemaining,
-  handleExport,
-  setTransactions,
-  openBotLinkDialog,
-  handleGenerateLinkToken,
-  handleCopyToken
-} = useHeaderActions()
+  transactions,
+  currentPeriod,
+  summary,
+  isLoading,
+  load: loadLedger,
+  remove: removeTransaction,
+  ensureRealtime
+} = useTransactionLedger()
 
-// Make available to layout
-provide('headerActions', {
-  showBotLinkDialog,
-  isGeneratingToken,
-  linkToken,
-  botLinkError,
-  botTokenTimeRemaining,
-  handleExport,
-  openBotLinkDialog,
-  handleGenerateLinkToken,
-  handleCopyToken
-})
-
-const transactions = ref<Transaction[]>([])
-const allTransactions = ref<Transaction[]>([])
-
-// Watch transactions and update global state for export
-watch(transactions, (newTransactions) => {
-  console.log('Transactions updated, calling setTransactions with:', newTransactions.length)
-  setTransactions(newTransactions)
-}, { deep: true })
-const currentPeriod = ref<PeriodValue>({
-  from: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-  to: new Date(),
-})
+const searchQuery = ref('')
+const selectedType = ref<'all' | 'expense' | 'income'>('all')
 const selectedCategory = ref('')
 const categories = ref<Category[]>([])
 const isLoadingCategories = ref(false)
-const isLoading = ref(false)
 
-// Track loaded data to avoid unnecessary API calls
-const loadedPeriodKey = ref<string>('')
+const typeFilters = computed(() => [
+  { value: 'all' as const, label: t.value.common.all },
+  { value: 'expense' as const, label: t.value.transactions.expense },
+  { value: 'income' as const, label: t.value.transactions.income }
+])
 
-// Summary based on ALL transactions (not filtered by category)
-const summary = computed(() => {
-  const income = allTransactions.value
-    .filter(t => t.type === 'income')
-    .reduce((sum, t) => sum + t.amount, 0)
-
-  const expense = allTransactions.value
-    .filter(t => t.type === 'expense')
-    .reduce((sum, t) => sum + t.amount, 0)
-
-  return {
-    income,
-    expense,
-    balance: income - expense
-  }
+const filteredTransactions = computed(() => {
+  const q = searchQuery.value.trim().toLowerCase()
+  return transactions.value.filter((item) => {
+    if (selectedType.value !== 'all' && item.type !== selectedType.value) return false
+    if (selectedCategory.value && item.categoryId !== selectedCategory.value) return false
+    if (q) {
+      const hay = `${item.category} ${item.note || ''}`.toLowerCase()
+      if (!hay.includes(q)) return false
+    }
+    return true
+  })
 })
-
-const formatAmount = (amount: number): string => {
-  return Math.abs(amount).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.')
-}
 
 const loadCategories = async () => {
   if (!user.value?.id) return
-
   isLoadingCategories.value = true
   try {
-    categories.value = await categoryRepository.getByUserId(user.value.id)
-  } catch (error) {
-    toast.error('Failed to load categories')
+    categories.value = await repos.categories.getByUserId(user.value.id)
+  } catch {
+    toast.error(t.value.categories.loadError)
   } finally {
     isLoadingCategories.value = false
   }
 }
 
-const loadTransactions = async (forceReload = false) => {
+const loadTransactions = async (force = false) => {
   if (!user.value?.id) return
-
-  // Create a unique key for current period and category filter
-  const periodKey = `${currentPeriod.value.from.getTime()}-${currentPeriod.value.to.getTime()}-${selectedCategory.value}`
-
-  // Check if data is already loaded for this specific combination (unless force reload)
-  if (!forceReload && loadedPeriodKey.value === periodKey) {
-    // Data already loaded, skip API call
-    return
-  }
-
-  isLoading.value = true
   try {
-    const useCase = new GetTransactionsByPeriodUseCase(transactionRepository)
-
-    const fetchedTransactions = await useCase.execute({
-      userId: user.value.id,
-      from: currentPeriod.value.from,
-      to: currentPeriod.value.to
-    })
-
-    // Store all transactions for summary
-    allTransactions.value = fetchedTransactions
-
-    // Apply category filter for display list
-    if (selectedCategory.value) {
-      transactions.value = fetchedTransactions.filter(t => t.categoryId === selectedCategory.value)
-    } else {
-      transactions.value = fetchedTransactions
-    }
-
-    // Mark data as loaded
-    loadedPeriodKey.value = periodKey
-  } catch (error) {
-    toast.error('Failed to load transactions')
-  } finally {
-    isLoading.value = false
+    await loadLedger(user.value.id, { force })
+  } catch {
+    toast.error(t.value.transactions.loadError)
   }
 }
 
-watch(currentPeriod, async () => {
-  await loadTransactions()
-}, { deep: true })
+watch(currentPeriod, () => loadTransactions(true), { deep: true })
 
-watch(selectedCategory, async () => {
-  await loadTransactions()
-})
-
-const handleEditTransaction = (transaction: Transaction) => {
-  router.push(`/transactions/add?edit=${transaction.id}`)
+const handleEditTransaction = (item: Transaction) => {
+  router.push(`/transactions/add?edit=${item.id}`)
 }
 
-const handleDeleteTransaction = async (transaction: Transaction) => {
+const handleDeleteTransaction = async (item: Transaction) => {
   const confirmed = await confirm.danger(
-    'Delete Transaction',
-    `Are you sure you want to delete this ${transaction.type === 'income' ? 'income' : 'expense'} transaction of Rp ${formatAmount(transaction.amount)}? This action cannot be undone.`,
-    'Yes, Delete',
-    'Cancel'
+    t.value.transactions.deleteTitle,
+    `${item.category} (${formatMoney(item.amount)}): ${t.value.transactions.deleteConfirm}`,
+    t.value.common.delete,
+    t.value.common.cancel
   )
-
-  if (!confirmed) return
+  if (!confirmed || !user.value?.id) return
 
   try {
-    await transactionRepository.delete(transaction.id)
-    await loadTransactions(true)
-    toast.success('Transaction deleted successfully')
-  } catch (error) {
-    toast.error('Failed to delete transaction')
+    await removeTransaction(user.value.id, item.id)
+    toast.success(t.value.transactions.deletedSuccess)
+  } catch {
+    toast.error(t.value.transactions.deleteError)
   }
 }
 
 onMounted(async () => {
-  await loadCategories()
-  await loadTransactions()
-
+  await Promise.all([loadCategories(), loadTransactions()])
   if (user.value?.id) {
-    subscribeToTransactions(user.value.id, {
-      onInsert: async () => {
-        await loadTransactions(true)
-      },
-      onUpdate: async () => {
-        await loadTransactions(true)
-      },
-      onDelete: async () => {
-        await loadTransactions(true)
-      }
-    })
+    ensureRealtime(user.value.id)
   }
 })
 </script>

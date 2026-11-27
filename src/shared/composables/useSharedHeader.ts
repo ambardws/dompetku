@@ -1,40 +1,44 @@
 import { provide, inject } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuth } from './useAuth'
-import { useToast } from './useToast'
 import { useConfirm } from './useConfirm'
+import { useLocale } from './useLocale'
+import { useTransactionLedger } from './useTransactionLedger'
 import type { ExportFormat } from '~modules/transactions/domain/entities/Transaction'
 
 export type { ExportFormat }
 
 export function useSharedHeader() {
-  const handleLogout = inject<(() => void)>('handleLogout')
-  const handleBack = inject<(() => void)>('handleBack')
+  const router = useRouter()
+  const injectedLogout = inject<(() => Promise<void>) | undefined>('handleLogout', undefined)
+  const injectedBack = inject<(() => void) | undefined>('handleBack', undefined)
 
   return {
-    handleLogout,
-    handleBack
+    handleLogout: injectedLogout || (async () => { await router.push('/login') }),
+    handleBack: injectedBack || (() => router.back())
   }
 }
 
 export function useSharedHeaderProvider() {
   const router = useRouter()
-  const { user, logout } = useAuth()
-  const toast = useToast()
+  const { logout } = useAuth()
   const confirm = useConfirm()
+  const { t } = useLocale()
+  const { reset: resetLedger } = useTransactionLedger()
 
   const handleLogout = async () => {
     const confirmed = await confirm.warning(
-      'Logout',
-      'Are you sure you want to logout? You will need to login again to access the application.',
-      'Yes, Logout',
-      'Cancel'
+      t.value.shell.logoutConfirmTitle,
+      t.value.shell.logoutConfirmMessage,
+      t.value.shell.logoutConfirmAction,
+      t.value.common.cancel
     )
 
     if (!confirmed) return
 
     const result = await logout()
     if (result.success) {
+      resetLedger()
       await router.push('/login')
     }
   }
@@ -43,7 +47,6 @@ export function useSharedHeaderProvider() {
     router.back()
   }
 
-  // Provide the handlers to child components
   provide('handleLogout', handleLogout)
   provide('handleBack', handleBack)
 
