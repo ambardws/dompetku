@@ -45,6 +45,7 @@ export interface Translations {
     darkMode: string
     lightMode: string
     language: string
+    colorPalette: string
     logout: string
     logoutConfirmTitle: string
     logoutConfirmMessage: string

@@ -45,6 +45,7 @@ export const en: Translations = {
     darkMode: 'Dark Mode',
     lightMode: 'Light Mode',
     language: 'Language',
+    colorPalette: 'Color Palette',
     logout: 'Sign out',
     logoutConfirmTitle: 'Sign out',
     logoutConfirmMessage: 'You will need to sign in again to access your financial records.',

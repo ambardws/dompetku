@@ -40,16 +40,21 @@ import DConfirmDialogContainer from '~shared/ui/organisms/DConfirmDialogContaine
 import { useSharedHeaderProvider } from '~shared/composables/useSharedHeader'
 import { useAuth } from '~shared/composables/useAuth'
 import { useDarkMode } from '~shared/composables/useDarkMode'
+import { useThemePalette } from '~shared/composables/useThemePalette'
 import { useLocale } from '~shared/composables/useLocale'
 
 const { locale } = useLocale()
 useDarkMode()
+const { activePreset } = useThemePalette()
 
 useHead(() => ({
   titleTemplate: '%s — Dompetku',
   htmlAttrs: {
     lang: locale.value
-  }
+  },
+  meta: [
+    { name: 'theme-color', content: activePreset.value.themeColor }
+  ]
 }))
 
 useSharedHeaderProvider()

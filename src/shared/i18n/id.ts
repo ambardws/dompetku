@@ -45,6 +45,7 @@ export const id: Translations = {
     darkMode: 'Mode Gelap',
     lightMode: 'Mode Terang',
     language: 'Bahasa',
+    colorPalette: 'Palet Warna',
     logout: 'Keluar',
     logoutConfirmTitle: 'Keluar dari akun',
     logoutConfirmMessage: 'Kamu perlu masuk kembali untuk mengakses catatan keuanganmu.',

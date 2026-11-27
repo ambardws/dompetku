@@ -113,6 +113,151 @@
     --shadow-rgb: 0 0 0;
   }
 
+  /* ==========================================================================
+     THEME PRESET: OCEAN (Cool Mist & Deep Sapphire)
+     ========================================================================== */
+  [data-theme='ocean'] {
+    --color-backdrop: 232 238 245;
+    --color-canvas: 255 255 255;
+    --color-tray: 242 246 250;
+    --color-tray-hover: 232 239 247;
+    --color-pill: 255 255 255;
+    --color-rule: 222 231 241;
+    --color-ink: 12 24 38;
+    --color-ink-2: 68 90 112;
+    --color-muted: 104 126 148;
+    --color-accent: 2 132 199;
+    --color-accent-strong: 12 74 110;
+    --color-accent-fg: 255 255 255;
+    --color-overlay: 12 24 38;
+    --shadow-rgb: 10 28 48;
+  }
+
+  .dark[data-theme='ocean'] {
+    --color-backdrop: 5 9 14;
+    --color-canvas: 11 19 29;
+    --color-tray: 16 27 40;
+    --color-tray-hover: 22 36 53;
+    --color-pill: 24 39 57;
+    --color-rule: 34 54 77;
+    --color-ink: 238 244 251;
+    --color-ink-2: 156 179 202;
+    --color-muted: 110 135 161;
+    --color-accent: 56 189 248;
+    --color-accent-strong: 14 165 233;
+    --color-accent-fg: 7 23 36;
+  }
+
+  /* ==========================================================================
+     THEME PRESET: VIOLET (Soft Lavender-Slate & Royal Indigo)
+     ========================================================================== */
+  [data-theme='violet'] {
+    --color-backdrop: 237 235 245;
+    --color-canvas: 255 255 255;
+    --color-tray: 245 244 250;
+    --color-tray-hover: 237 234 247;
+    --color-pill: 255 255 255;
+    --color-rule: 228 224 242;
+    --color-ink: 22 18 38;
+    --color-ink-2: 82 74 110;
+    --color-muted: 119 111 146;
+    --color-accent: 124 58 237;
+    --color-accent-strong: 76 29 149;
+    --color-accent-fg: 255 255 255;
+    --color-overlay: 22 18 38;
+    --shadow-rgb: 22 14 48;
+  }
+
+  .dark[data-theme='violet'] {
+    --color-backdrop: 9 7 15;
+    --color-canvas: 17 14 28;
+    --color-tray: 24 20 39;
+    --color-tray-hover: 32 27 51;
+    --color-pill: 35 29 55;
+    --color-rule: 49 41 75;
+    --color-ink: 244 242 251;
+    --color-ink-2: 177 169 204;
+    --color-muted: 132 122 162;
+    --color-accent: 167 139 250;
+    --color-accent-strong: 167 139 250;
+    --color-accent-fg: 21 10 43;
+  }
+
+  /* ==========================================================================
+     THEME PRESET: TERRACOTTA (Warm Linen & Espresso Copper)
+     ========================================================================== */
+  [data-theme='terracotta'] {
+    --color-backdrop: 243 236 229;
+    --color-canvas: 255 255 255;
+    --color-tray: 248 244 240;
+    --color-tray-hover: 242 235 227;
+    --color-pill: 255 255 255;
+    --color-rule: 234 224 214;
+    --color-ink: 33 22 16;
+    --color-ink-2: 104 82 70;
+    --color-muted: 140 117 104;
+    --color-accent: 194 65 12;
+    --color-accent-strong: 124 45 18;
+    --color-accent-fg: 255 255 255;
+    --color-overlay: 33 22 16;
+    --shadow-rgb: 42 22 10;
+  }
+
+  .dark[data-theme='terracotta'] {
+    --color-backdrop: 13 9 7;
+    --color-canvas: 23 17 14;
+    --color-tray: 32 24 20;
+    --color-tray-hover: 42 32 27;
+    --color-pill: 45 34 29;
+    --color-rule: 62 47 40;
+    --color-ink: 250 245 241;
+    --color-ink-2: 198 178 166;
+    --color-muted: 151 129 116;
+    --color-accent: 251 146 60;
+    --color-accent-strong: 249 115 22;
+    --color-accent-fg: 28 11 4;
+  }
+
+  /* ==========================================================================
+     THEME PRESET: MONOCHROME (Pure Architectural Stone & Obsidian)
+     ========================================================================== */
+  [data-theme='monochrome'] {
+    --color-backdrop: 236 236 238;
+    --color-canvas: 255 255 255;
+    --color-tray: 244 244 246;
+    --color-tray-hover: 235 235 239;
+    --color-pill: 255 255 255;
+    --color-rule: 226 226 231;
+    --color-ink: 17 17 20;
+    --color-ink-2: 82 82 91;
+    --color-muted: 113 113 122;
+    --color-accent: 24 24 27;
+    --color-accent-strong: 9 9 11;
+    --color-accent-fg: 255 255 255;
+    --color-overlay: 17 17 20;
+    --shadow-rgb: 15 15 20;
+  }
+
+  .dark[data-theme='monochrome'] {
+    --color-backdrop: 7 7 9;
+    --color-canvas: 15 15 18;
+    --color-tray: 22 22 26;
+    --color-tray-hover: 30 30 36;
+    --color-pill: 32 32 38;
+    --color-rule: 46 46 54;
+    --color-ink: 244 244 246;
+    --color-ink-2: 168 168 179;
+    --color-muted: 126 126 138;
+    --color-accent: 228 228 231;
+    --color-accent-strong: 244 244 245;
+    --color-accent-fg: 9 9 11;
+  }
+
+  .dark[data-theme] {
+    --color-overlay: 0 0 0;
+    --shadow-rgb: 0 0 0;
+  }
+
   html {
     scroll-behavior: smooth;
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;

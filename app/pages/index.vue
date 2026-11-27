@@ -46,7 +46,7 @@
           <div class="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-2 text-xs">
             <span>
               <span class="text-muted">{{ t.home.income }}</span>
-              <strong class="text-accent tabular-nums ml-1.5">
+              <strong class="text-income tabular-nums ml-1.5">
                 {{ hideBalance ? '+••••' : formatMoney(summary.income, { type: 'income' }) }}
               </strong>
             </span>
@@ -76,12 +76,12 @@
       <div class="mt-6 flex flex-col sm:flex-row sm:items-center gap-4">
         <div class="flex-1 space-y-1.5">
           <div class="flex items-center justify-between text-[11px] font-semibold tabular-nums">
-            <span class="text-accent">{{ cashflowBar.incomePct }}% {{ t.home.income }}</span>
+            <span class="text-income">{{ cashflowBar.incomePct }}% {{ t.home.income }}</span>
             <span class="text-expense">{{ cashflowBar.expensePct }}% {{ t.home.expense }}</span>
           </div>
           <div class="h-2 rounded-full bg-rule/60 overflow-hidden flex gap-0.5">
             <div
-              class="h-full bg-accent rounded-l-full transition-all duration-500"
+              class="h-full bg-income rounded-l-full transition-all duration-500"
               :style="{ width: `${cashflowBar.incomePct}%` }"
             />
             <div

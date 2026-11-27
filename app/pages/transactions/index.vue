@@ -30,7 +30,7 @@
         </div>
         <div class="px-4 py-3 flex sm:block items-center justify-between">
           <p class="text-xs text-muted">{{ t.home.income }}</p>
-          <p class="text-sm font-bold text-accent tabular-nums sm:mt-0.5 truncate">+{{ formatMoneyCompact(summary.income) }}</p>
+          <p class="text-sm font-bold text-income tabular-nums sm:mt-0.5 truncate">+{{ formatMoneyCompact(summary.income) }}</p>
         </div>
         <div class="px-4 py-3 flex sm:block items-center justify-between">
           <p class="text-xs text-muted">{{ t.home.expense }}</p>

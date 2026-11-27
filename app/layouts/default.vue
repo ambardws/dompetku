@@ -169,6 +169,39 @@
                     </span>
                   </button>
 
+                  <!-- Color Palette Swatch Selector -->
+                  <div class="px-3 py-2 space-y-2">
+                    <div class="flex items-center justify-between">
+                      <span class="text-xs font-semibold text-ink-2">{{ t.shell.colorPalette }}</span>
+                      <span class="text-[11px] font-medium text-muted">
+                        {{ activePreset.label[locale] }}
+                      </span>
+                    </div>
+                    <div class="flex items-center justify-between gap-1.5" role="radiogroup" :aria-label="t.shell.colorPalette">
+                      <button
+                        v-for="item in palettes"
+                        :key="item.id"
+                        type="button"
+                        role="radio"
+                        :aria-checked="palette === item.id"
+                        :aria-label="item.label[locale]"
+                        :title="item.label[locale]"
+                        class="w-8 h-8 rounded-full flex items-center justify-center transition-transform active:scale-95 focus-ring"
+                        :class="palette === item.id ? 'ring-2 ring-accent ring-offset-2 ring-offset-pill scale-105' : 'hover:scale-105'"
+                        :style="{ backgroundColor: item.swatch }"
+                        @click="setPalette(item.id)"
+                      >
+                        <DIcon
+                          v-if="palette === item.id"
+                          name="check"
+                          :size="12"
+                          weight="bold"
+                          class="text-on-status"
+                        />
+                      </button>
+                    </div>
+                  </div>
+
                   <div class="h-px bg-rule my-1" />
 
                   <button
@@ -214,6 +247,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '~shared/composables/useAuth'
 import { useDarkMode } from '~shared/composables/useDarkMode'
+import { useThemePalette } from '~shared/composables/useThemePalette'
 import { useLocale } from '~shared/composables/useLocale'
 import { useSharedHeader } from '~shared/composables/useSharedHeader'
 import { useHeaderActions } from '~shared/composables/useHeaderActions'
@@ -227,6 +261,7 @@ const route = useRoute()
 const router = useRouter()
 const { user } = useAuth()
 const { isDark, toggle: toggleDarkMode } = useDarkMode()
+const { palette, palettes, activePreset, setPalette } = useThemePalette()
 const { locale, t, toggleLocale } = useLocale()
 const { handleLogout } = useSharedHeader()
 const {
