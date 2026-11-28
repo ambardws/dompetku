@@ -15,6 +15,17 @@ export class ParseBotCommandUseCase {
   execute(command: string): ParsedCommand {
     const trimmed = command.trim()
 
+    // Support slash command syntax: /expense <amount> <category> [note...] or /income <amount> <category> [note...]
+    const slashMatch = trimmed.match(/^\/(expense|income)\s+(\S+)\s+(\S+)(?:\s+(.+))?$/i)
+    if (slashMatch) {
+      const type = slashMatch[1]!.toLowerCase() as TransactionType
+      const amount = this.parseAmount(slashMatch[2]!)
+      const category = slashMatch[3]!.trim()
+      const note = slashMatch[4]?.trim() || undefined
+
+      return { type, category, amount, note }
+    }
+
     // Determine type based on prefix
     let type: TransactionType = 'expense'
     let content = trimmed

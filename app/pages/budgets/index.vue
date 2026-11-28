@@ -162,7 +162,7 @@
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
 import { SetBudgetUseCase } from '~modules/budgets/application/use-cases/SetBudgetUseCase'
-import { GetBudgetStatusUseCase } from '~modules/budgets/application/use-cases/GetBudgetStatusUseCase'
+import { GetMonthlyBudgetOverviewUseCase } from '~modules/budgets/application/use-cases/GetMonthlyBudgetOverviewUseCase'
 import type { Budget, BudgetStatus } from '~modules/budgets/domain/entities/Budget'
 import type { Category } from '~modules/categories/domain/entities/Category'
 import type { PeriodValue } from '~modules/analytics/ui/molecules/DPeriodSelector.vue'
@@ -185,11 +185,18 @@ const repos = useRepositories()
 const { ensureRealtime } = useTransactionLedger()
 
 const setBudgetUseCase = new SetBudgetUseCase(repos.budgets)
-const getBudgetStatusUseCase = new GetBudgetStatusUseCase(repos.budgets, repos.transactions, repos.categories)
+const getMonthlyBudgetOverviewUseCase = new GetMonthlyBudgetOverviewUseCase(
+  repos.budgets,
+  repos.transactions,
+  repos.categories
+)
 
 const categories = ref<Category[]>([])
-const budgets = ref<Budget[]>([])
 const budgetsWithStatus = ref<Array<{ budget: Budget; category: Category; budgetStatus: BudgetStatus }>>([])
+const totalBudget = ref(0)
+const totalSpent = ref(0)
+const totalRemaining = ref(0)
+const overallPercentage = ref(0)
 const selectedBudget = ref<Budget | undefined>(undefined)
 const isLoadingBudgets = ref(true)
 const isSubmitting = ref(false)
@@ -198,51 +205,23 @@ const currentPeriod = ref<PeriodValue>({
   to: new Date()
 })
 
-const totalBudget = computed(() => budgets.value.reduce((sum, b) => sum + b.amount, 0))
-const totalSpent = computed(() => budgetsWithStatus.value.reduce((sum, item) => sum + item.budgetStatus.spent, 0))
-const totalRemaining = computed(() => totalBudget.value - totalSpent.value)
-const overallPercentage = computed(() =>
-  totalBudget.value === 0 ? 0 : Math.round((totalSpent.value / totalBudget.value) * 100)
-)
 const currentMonthLabel = computed(() => formatMonth(currentPeriod.value.from))
-
-async function loadCategories() {
-  if (!user.value?.id) return
-  try {
-    categories.value = await repos.categories.getByUserId(user.value.id)
-  } catch {
-    toast.error(t.value.categories.loadError)
-  }
-}
 
 async function loadBudgets() {
   if (!user.value?.id) return
   isLoadingBudgets.value = true
   try {
-    budgets.value = await repos.budgets.getByUserId(user.value.id)
+    const overview = await getMonthlyBudgetOverviewUseCase.execute({
+      userId: user.value.id,
+      referenceDate: currentPeriod.value.from
+    })
 
-    const startDate = new Date(currentPeriod.value.from.getFullYear(), currentPeriod.value.from.getMonth(), 1)
-    const endDate = new Date(currentPeriod.value.from.getFullYear(), currentPeriod.value.from.getMonth() + 1, 0, 23, 59, 59, 999)
-
-    const items = await Promise.all(
-      budgets.value.map(async (budget) => {
-        const category = categories.value.find(c => c.id === budget.categoryId)
-        if (!category) return null
-        try {
-          const budgetStatus = await getBudgetStatusUseCase.execute({
-            userId: user.value!.id,
-            categoryId: budget.categoryId,
-            startDate,
-            endDate
-          })
-          return { budget, category, budgetStatus }
-        } catch {
-          return null
-        }
-      })
-    )
-
-    budgetsWithStatus.value = items.filter((item): item is NonNullable<typeof item> => item !== null)
+    categories.value = overview.categories
+    budgetsWithStatus.value = overview.items
+    totalBudget.value = overview.totalBudget
+    totalSpent.value = overview.totalSpent
+    totalRemaining.value = overview.totalRemaining
+    overallPercentage.value = overview.overallPercentage
   } catch {
     toast.error(t.value.budgets.loadError)
   } finally {
@@ -289,7 +268,6 @@ async function handleDeleteBudgetWithId(budgetId: string) {
 watch(currentPeriod, loadBudgets, { deep: true })
 
 onMounted(async () => {
-  await loadCategories()
   await loadBudgets()
   if (user.value?.id) {
     ensureRealtime(user.value.id, loadBudgets)

@@ -290,7 +290,7 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Transaction } from '~modules/transactions/domain/entities/Transaction'
 import type { BillReminder } from '~modules/reminders/domain/entities/BillReminder'
-import { GetBudgetStatusUseCase } from '~modules/budgets/application/use-cases/GetBudgetStatusUseCase'
+import { GetMonthlyBudgetOverviewUseCase } from '~modules/budgets/application/use-cases/GetMonthlyBudgetOverviewUseCase'
 import { useAuth } from '~shared/composables/useAuth'
 import { useLocale } from '~shared/composables/useLocale'
 import { useToast } from '~shared/composables/useToast'
@@ -371,42 +371,29 @@ const loadSideWidgets = async () => {
   if (!user.value?.id) return
   isLoadingSide.value = true
   try {
-    const [allBudgets, allCategories, allReminders] = await Promise.all([
-      repos.budgets.getByUserId(user.value.id),
-      repos.categories.getByUserId(user.value.id),
+    const budgetOverviewUseCase = new GetMonthlyBudgetOverviewUseCase(
+      repos.budgets,
+      repos.transactions,
+      repos.categories
+    )
+
+    const [overview, allReminders] = await Promise.all([
+      budgetOverviewUseCase.execute({
+        userId: user.value.id,
+        referenceDate: currentPeriod.value.from,
+        limit: 3
+      }),
       repos.reminders.getByUserId(user.value.id)
     ])
 
-    const now = new Date()
-    const startDate = new Date(now.getFullYear(), now.getMonth(), 1)
-    const endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999)
-    const statusUseCase = new GetBudgetStatusUseCase(repos.budgets, repos.transactions, repos.categories)
+    budgetSnapshots.value = overview.items.map(item => ({
+      id: item.budget.id,
+      name: item.category.name,
+      spent: item.budgetStatus.spent,
+      limit: item.budget.amount,
+      percentage: item.budgetStatus.percentage
+    }))
 
-    const items = await Promise.all(
-      allBudgets.slice(0, 3).map(async (budget) => {
-        const cat = allCategories.find(c => c.id === budget.categoryId)
-        if (!cat) return null
-        try {
-          const st = await statusUseCase.execute({
-            userId: user.value!.id,
-            categoryId: budget.categoryId,
-            startDate,
-            endDate
-          })
-          return {
-            id: budget.id,
-            name: cat.name,
-            spent: st.spent,
-            limit: budget.amount,
-            percentage: st.percentage
-          }
-        } catch {
-          return null
-        }
-      })
-    )
-
-    budgetSnapshots.value = items.filter((x): x is NonNullable<typeof x> => x !== null)
     upcomingReminders.value = allReminders
       .filter(r => r.isActive)
       .sort((a, b) => new Date(a.nextDueDate).getTime() - new Date(b.nextDueDate).getTime())

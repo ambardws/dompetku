@@ -347,4 +347,76 @@ describe('ProcessBotMessageUseCase', () => {
       expect(response.text).toContain('15.000')
     })
   })
+
+  describe('Slash Commands & Category Resolution', () => {
+    it('handles /start and /commands without requiring a linked account', async () => {
+      const startRes = await useCase.execute({
+        message: { id: 'm1', platform: 'telegram', platformUserId: 'unlinked', text: '/start', receivedAt: new Date() }
+      })
+      expect(startRes.success).toBe(true)
+      expect(startRes.text).toContain('/link')
+
+      const cmdRes = await useCase.execute({
+        message: { id: 'm2', platform: 'telegram', platformUserId: 'unlinked', text: '/commands', receivedAt: new Date() }
+      })
+      expect(cmdRes.success).toBe(true)
+      expect(cmdRes.text).toContain('/expense')
+    })
+
+    it('processes /expense and /income slash commands with category lookup', async () => {
+      const mockCategoryRepo = {
+        getByUserId: async () => [
+          { id: 'cat-food', userId: 'user-1', name: 'Makan', icon: '🍔', color: '#059669', type: 'expense' as const, isDefault: true, createdAt: new Date(), updatedAt: new Date() }
+        ]
+      } as any
+
+      const withCategories = new ProcessBotMessageUseCase(
+        botUserRepository,
+        parseBotCommand,
+        addTransaction,
+        mockCategoryRepo
+      )
+
+      const res = await withCategories.execute({
+        message: {
+          id: 'm3',
+          platform: 'telegram',
+          platformUserId: '123456',
+          text: '/expense 50000 makan Nasi padang',
+          receivedAt: new Date()
+        }
+      })
+
+      expect(res.success).toBe(true)
+      const created = transactionRepository.getAll()
+      expect(created[0]?.categoryId).toBe('cat-food')
+      expect(created[0]?.category).toBe('Makan')
+      expect(created[0]?.amount).toBe(50000)
+      expect(created[0]?.note).toBe('Nasi padang')
+    })
+
+    it('lists categories on /categories command', async () => {
+      const mockCategoryRepo = {
+        getByUserId: async () => [
+          { id: 'cat-1', userId: 'user-1', name: 'Makan', icon: '🍔', color: '#059669', type: 'expense' as const, isDefault: true, createdAt: new Date(), updatedAt: new Date() },
+          { id: 'cat-2', userId: 'user-1', name: 'Transport', icon: '🚗', color: '#0284C7', type: 'expense' as const, isDefault: true, createdAt: new Date(), updatedAt: new Date() }
+        ]
+      } as any
+
+      const withCategories = new ProcessBotMessageUseCase(
+        botUserRepository,
+        parseBotCommand,
+        addTransaction,
+        mockCategoryRepo
+      )
+
+      const res = await withCategories.execute({
+        message: { id: 'm4', platform: 'telegram', platformUserId: '123456', text: '/categories', receivedAt: new Date() }
+      })
+
+      expect(res.success).toBe(true)
+      expect(res.text).toContain('- Makan')
+      expect(res.text).toContain('- Transport')
+    })
+  })
 })

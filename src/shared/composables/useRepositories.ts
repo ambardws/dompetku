@@ -1,9 +1,12 @@
 /**
  * Unified Repository Registry Seam
- * Single adapter factory returning cached, consistently typed repository instances.
- * Eliminates conflicting `{ repository }` vs direct return shapes across 7 shallow modules.
+ * Single adapter factory returning cached, consistently typed repository instances
+ * across all 8 application domains (auth, transactions, budgets, categories,
+ * reminders, recurring, insights, bot).
  */
 import { useSupabaseClient } from '#imports'
+import { SupabaseAuthRepository } from '~modules/auth/infrastructure/repositories/SupabaseAuthRepository'
+import type { AuthRepository } from '~modules/auth/domain/repositories/AuthRepository'
 import { SupabaseTransactionRepository } from '~modules/transactions/infrastructure'
 import type { TransactionRepository } from '~modules/transactions/domain/repositories/TransactionRepository'
 import { SupabaseBudgetRepository } from '~modules/budgets/infrastructure/SupabaseBudgetRepository'
@@ -19,6 +22,7 @@ import { SupabaseBotUserRepository } from '~modules/bot/infrastructure/SupabaseB
 import type { BotUserRepository } from '~modules/bot/domain/repositories/BotUserRepository'
 
 export interface RepositoryRegistry {
+  auth: AuthRepository
   transactions: TransactionRepository
   budgets: BudgetRepository
   categories: CategoryRepository
@@ -34,6 +38,7 @@ export function useRepositories(): RepositoryRegistry {
   if (!cachedRegistry) {
     const supabase = useSupabaseClient()
     cachedRegistry = {
+      auth: new SupabaseAuthRepository(supabase),
       transactions: new SupabaseTransactionRepository(supabase),
       budgets: new SupabaseBudgetRepository(supabase),
       categories: new SupabaseCategoryRepository(supabase),

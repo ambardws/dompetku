@@ -37,7 +37,6 @@
 import { onMounted, ref } from 'vue'
 import DToastContainer from '~shared/ui/organisms/DToastContainer.vue'
 import DConfirmDialogContainer from '~shared/ui/organisms/DConfirmDialogContainer.vue'
-import { useSharedHeaderProvider } from '~shared/composables/useSharedHeader'
 import { useAuth } from '~shared/composables/useAuth'
 import { useDarkMode } from '~shared/composables/useDarkMode'
 import { useThemePalette } from '~shared/composables/useThemePalette'
@@ -56,8 +55,6 @@ useHead(() => ({
     { name: 'theme-color', content: activePreset.value.themeColor }
   ]
 }))
-
-useSharedHeaderProvider()
 
 const { init, user } = useAuth()
 const route = useRoute()

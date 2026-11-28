@@ -1,14 +1,16 @@
 /**
  * Deep Transaction Ledger Module
- * Hides period fetching, cache deduplication, income/expense/balance/savings math,
- * realtime invalidation, and export data synchronization behind one narrow interface.
+ * Owns period fetching, cache deduplication, income/expense/balance/savings math,
+ * singleton Supabase Realtime subscription (surviving page navigations), multi-listener
+ * invalidation callbacks, and export data synchronization behind one narrow interface.
  */
-import { ref, computed } from 'vue'
+import { ref, computed, onUnmounted } from 'vue'
+import { useSupabaseClient } from '#imports'
+import type { RealtimeChannel } from '@supabase/supabase-js'
 import type { Transaction } from '~modules/transactions/domain/entities/Transaction'
 import type { TransactionRepository } from '~modules/transactions/domain/repositories/TransactionRepository'
 import { GetTransactionsByPeriodUseCase } from '~modules/transactions/application/use-cases/GetTransactionsByPeriodUseCase'
 import { useRepositories } from './useRepositories'
-import { useTransactionRealtime } from './useTransactionRealtime'
 import { computeLedgerSummary, type LedgerSummary } from '~shared/utils/ledgerSummary'
 
 export type { LedgerSummary }
@@ -19,7 +21,7 @@ export interface LedgerPeriod {
   to: Date
 }
 
-// Shared reactive ledger state across Home, Transactions, and Export
+// Shared reactive ledger state across Home, Transactions, Budgets, and Export
 const transactions = ref<Transaction[]>([])
 const isLoading = ref(false)
 const loadedKey = ref('')
@@ -28,11 +30,26 @@ const currentPeriod = ref<LedgerPeriod>({
   to: new Date()
 })
 
+// Singleton realtime channel owned by the Ledger module (not torn down on page unmount)
 let realtimeUserId: string | null = null
+let realtimeChannel: RealtimeChannel | null = null
+const changeListeners = new Set<() => void>()
+
+function teardownRealtimeChannel() {
+  if (realtimeChannel) {
+    try {
+      const supabase = useSupabaseClient()
+      supabase.removeChannel(realtimeChannel)
+    } catch {
+      // Ignore cleanup errors during SSR/teardown
+    }
+    realtimeChannel = null
+  }
+  realtimeUserId = null
+}
 
 export function useTransactionLedger(customRepo?: TransactionRepository) {
   const getRepo = () => customRepo || useRepositories().transactions
-  const { subscribe } = useTransactionRealtime()
 
   const summary = computed<LedgerSummary>(() => computeLedgerSummary(transactions.value))
 
@@ -68,26 +85,54 @@ export function useTransactionLedger(customRepo?: TransactionRepository) {
     await load(userId, { force: true })
   }
 
+  /**
+   * Ensures a single persistent Supabase Realtime subscription for `userId`.
+   * Optional `onChange` listener is automatically unregistered when the calling component
+   * unmounts, while the underlying realtime channel stays alive across route navigations
+   * until `reset()` (logout) or a different `userId` connects.
+   */
   const ensureRealtime = (userId: string, onChange?: () => void) => {
-    if (!userId || realtimeUserId === userId) return
-    realtimeUserId = userId
+    if (!userId) return
 
-    const refresh = async () => {
-      await load(userId, { force: true })
-      onChange?.()
+    if (onChange) {
+      changeListeners.add(onChange)
+      onUnmounted(() => {
+        changeListeners.delete(onChange)
+      })
     }
 
-    subscribe(userId, {
-      onInsert: refresh,
-      onUpdate: refresh,
-      onDelete: refresh
-    })
+    if (realtimeUserId === userId && realtimeChannel) return
+
+    teardownRealtimeChannel()
+    realtimeUserId = userId
+
+    const supabase = useSupabaseClient()
+    const handleChange = async () => {
+      await load(userId, { force: true })
+      for (const listener of changeListeners) {
+        try {
+          listener()
+        } catch {
+          // Isolate secondary listener failures
+        }
+      }
+    }
+
+    realtimeChannel = supabase
+      .channel(`transactions:user_id=eq.${userId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'transactions', filter: `user_id=eq.${userId}` },
+        handleChange
+      )
+      .subscribe()
   }
 
   const reset = () => {
+    teardownRealtimeChannel()
+    changeListeners.clear()
     transactions.value = []
     loadedKey.value = ''
-    realtimeUserId = null
   }
 
   return {

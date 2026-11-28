@@ -4,14 +4,14 @@ import { LoginUseCase } from '~modules/auth/application/use-cases/LoginUseCase'
 import { LogoutUseCase } from '~modules/auth/application/use-cases/LogoutUseCase'
 import { GetSessionUseCase } from '~modules/auth/application/use-cases/GetSessionUseCase'
 import type { AuthSession, RegisterInput, LoginInput } from '~modules/auth/domain/entities/User'
-import { useAuthRepository } from '~shared/composables/useAuthRepository'
+import { useRepositories } from '~shared/composables/useRepositories'
 
 /**
  * Auth State Management Composable
  * Provides reactive auth state and methods
  */
 export function useAuth() {
-  const repository = useAuthRepository()
+  const { auth: repository } = useRepositories()
   // Use useState to share state across all components
   const session = useState<AuthSession | null>('auth-session', () => null)
   const loading = useState<boolean>('auth-loading', () => false)

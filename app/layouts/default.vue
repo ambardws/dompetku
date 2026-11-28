@@ -249,7 +249,6 @@ import { useAuth } from '~shared/composables/useAuth'
 import { useDarkMode } from '~shared/composables/useDarkMode'
 import { useThemePalette } from '~shared/composables/useThemePalette'
 import { useLocale } from '~shared/composables/useLocale'
-import { useSharedHeader } from '~shared/composables/useSharedHeader'
 import { useHeaderActions } from '~shared/composables/useHeaderActions'
 import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
 import DNotificationBell from '~shared/ui/molecules/DNotificationBell.vue'
@@ -263,7 +262,6 @@ const { user } = useAuth()
 const { isDark, toggle: toggleDarkMode } = useDarkMode()
 const { palette, palettes, activePreset, setPalette } = useThemePalette()
 const { locale, t, toggleLocale } = useLocale()
-const { handleLogout } = useSharedHeader()
 const {
   showBotLinkDialog,
   isGeneratingToken,
@@ -273,7 +271,8 @@ const {
   handleExport,
   openBotLinkDialog,
   handleGenerateLinkToken,
-  handleCopyToken
+  handleCopyToken,
+  handleLogout
 } = useHeaderActions()
 
 const showMenu = ref(false)
