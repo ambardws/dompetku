@@ -32,21 +32,29 @@ export interface RepositoryRegistry {
   bot: BotUserRepository
 }
 
+function createRegistry(supabase: ReturnType<typeof useSupabaseClient>): RepositoryRegistry {
+  return {
+    auth: new SupabaseAuthRepository(supabase),
+    transactions: new SupabaseTransactionRepository(supabase),
+    budgets: new SupabaseBudgetRepository(supabase),
+    categories: new SupabaseCategoryRepository(supabase),
+    reminders: new SupabaseBillReminderRepository(supabase),
+    recurring: new SupabaseRecurringTransactionRepository(supabase),
+    insights: new TransactionInsightRepository(supabase),
+    bot: new SupabaseBotUserRepository(supabase)
+  }
+}
+
 let cachedRegistry: RepositoryRegistry | null = null
 
 export function useRepositories(): RepositoryRegistry {
+  // Never cache a request-scoped Supabase client across SSR requests on serverless containers
+  if (import.meta.server) {
+    return createRegistry(useSupabaseClient())
+  }
+
   if (!cachedRegistry) {
-    const supabase = useSupabaseClient()
-    cachedRegistry = {
-      auth: new SupabaseAuthRepository(supabase),
-      transactions: new SupabaseTransactionRepository(supabase),
-      budgets: new SupabaseBudgetRepository(supabase),
-      categories: new SupabaseCategoryRepository(supabase),
-      reminders: new SupabaseBillReminderRepository(supabase),
-      recurring: new SupabaseRecurringTransactionRepository(supabase),
-      insights: new TransactionInsightRepository(supabase),
-      bot: new SupabaseBotUserRepository(supabase)
-    }
+    cachedRegistry = createRegistry(useSupabaseClient())
   }
   return cachedRegistry
 }

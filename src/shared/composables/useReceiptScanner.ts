@@ -1,11 +1,11 @@
 import { ref } from 'vue'
-import { createWorker } from 'tesseract.js'
 import type { ScannedReceipt, ReceiptScanState } from '~modules/receipt-scanner/domain/entities/ScannedReceipt'
 import { ParseReceiptTextUseCase } from '~modules/receipt-scanner/application/use-cases/ParseReceiptTextUseCase'
 
 /**
  * Thin Tesseract OCR Adapter
  * Delegates receipt text parsing to the pure domain ParseReceiptTextUseCase.
+ * Lazily loads tesseract.js only when scanning on the client (keeps SSR bundle lean).
  */
 export function useReceiptScanner() {
   const parser = new ParseReceiptTextUseCase()
@@ -25,6 +25,7 @@ export function useReceiptScanner() {
     }
 
     try {
+      const { createWorker } = await import('tesseract.js')
       const worker = await createWorker('eng', 1, {
         logger: () => {}
       })

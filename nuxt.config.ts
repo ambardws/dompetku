@@ -162,8 +162,10 @@ export default defineNuxtConfig({
   },
 
   // Build configuration
+  // Transpile @phosphor-icons/vue so Vite/Nitro tree-shakes and bundles only the
+  // icons used by DIcon.vue instead of loading 1,500+ barrel files on Lambda SSR (EMFILE).
   build: {
-    transpile: []
+    transpile: ['@phosphor-icons/vue']
   },
 
   // Vite configuration
