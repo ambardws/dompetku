@@ -80,53 +80,41 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import type { Category } from '~modules/categories/domain/entities/Category'
-import { GetCategoriesUseCase } from '~modules/categories/application/use-cases/GetCategoriesUseCase'
-import { AddCategoryUseCase } from '~modules/categories/application/use-cases/AddCategoryUseCase'
-import { UpdateCategoryUseCase } from '~modules/categories/application/use-cases/UpdateCategoryUseCase'
-import { DeleteCategoryUseCase } from '~modules/categories/application/use-cases/DeleteCategoryUseCase'
-import { InitializeDefaultCategoriesUseCase } from '~modules/categories/application/use-cases/InitializeDefaultCategoriesUseCase'
 import { useAuth } from '~shared/composables/useAuth'
 import { useLocale } from '~shared/composables/useLocale'
 import { useToast } from '~shared/composables/useToast'
 import { useConfirm } from '~shared/composables/useConfirm'
-import { useRepositories } from '~shared/composables/useRepositories'
+import { useCategoryCatalog } from '~shared/composables/useCategoryCatalog'
 import DCategoryForm from '~modules/categories/ui/organisms/DCategoryForm.vue'
 import DCategoryCard from '~modules/categories/ui/molecules/DCategoryCard.vue'
 import DCategorySkeleton from '~modules/categories/ui/molecules/DCategorySkeleton.vue'
 
-useHead({ title: 'Kategori' })
-
 const { user } = useAuth()
 const { t } = useLocale()
-const repos = useRepositories()
+useHead(() => ({ title: t.value.categories.title }))
 const toast = useToast()
 const confirm = useConfirm()
+const {
+  expenseCategories,
+  incomeCategories,
+  isLoading,
+  load: loadCatalog,
+  add: addCategory,
+  update: updateCategory,
+  remove: removeCategory
+} = useCategoryCatalog()
 
-const categories = ref<Category[]>([])
 const editingCategory = ref<Category | null>(null)
-const isLoading = ref(false)
 const isSubmitting = ref(false)
-
-const expenseCategories = computed(() => categories.value.filter(c => c.type === 'expense'))
-const incomeCategories = computed(() => categories.value.filter(c => c.type === 'income'))
 
 async function loadCategories() {
   if (!user.value?.id) return
-  isLoading.value = true
   try {
-    const getUseCase = new GetCategoriesUseCase(repos.categories)
-    categories.value = await getUseCase.execute({ userId: user.value.id })
-
-    if (categories.value.length === 0) {
-      const initUseCase = new InitializeDefaultCategoriesUseCase(repos.categories)
-      categories.value = await initUseCase.execute(user.value.id)
-    }
+    await loadCatalog(user.value.id)
   } catch {
     toast.error(t.value.categories.loadError)
-  } finally {
-    isLoading.value = false
   }
 }
 
@@ -135,26 +123,21 @@ async function handleSubmit(data: { name: string; icon: string; color: string; t
   isSubmitting.value = true
   try {
     if (editingCategory.value) {
-      const updateUseCase = new UpdateCategoryUseCase(repos.categories)
-      const updated = await updateUseCase.execute(editingCategory.value.id, {
+      await updateCategory(editingCategory.value.id, {
         name: data.name,
         icon: data.icon,
         color: data.color
       })
-      const index = categories.value.findIndex(c => c.id === updated.id)
-      if (index !== -1) categories.value[index] = updated
       toast.success(t.value.categories.updatedSuccess)
       editingCategory.value = null
     } else {
-      const addUseCase = new AddCategoryUseCase(repos.categories)
-      const created = await addUseCase.execute({
+      await addCategory({
         userId: user.value.id,
         name: data.name,
         icon: data.icon,
         color: data.color,
         type: data.type
       })
-      categories.value.push(created)
       toast.success(t.value.categories.createdSuccess)
     }
   } catch (error) {
@@ -179,9 +162,7 @@ async function confirmDelete(category: Category) {
   if (!confirmed) return
 
   try {
-    const deleteUseCase = new DeleteCategoryUseCase(repos.categories)
-    await deleteUseCase.execute(category.id)
-    categories.value = categories.value.filter(c => c.id !== category.id)
+    await removeCategory(category.id)
     if (editingCategory.value?.id === category.id) editingCategory.value = null
     toast.success(t.value.categories.deletedSuccess)
   } catch (error) {

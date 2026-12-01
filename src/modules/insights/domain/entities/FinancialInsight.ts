@@ -18,6 +18,12 @@ export interface Insight {
   value?: number
   trend?: 'up' | 'down' | 'stable'
   severity?: 'info' | 'warning' | 'critical'
+  period?: InsightPeriod
+  metrics?: {
+    percentage?: number
+    categoryName?: string
+    previousAmount?: number
+  }
 }
 
 export interface Recommendation {
@@ -26,6 +32,9 @@ export interface Recommendation {
   description: string
   action?: string
   potentialSavings?: number
+  metrics?: {
+    percentage?: number
+  }
 }
 
 export type InsightType =

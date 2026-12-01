@@ -73,6 +73,33 @@ describe('GetTransactionsByPeriodUseCase', () => {
       expect(result[2].id).toBe('2') // Jan 1
     })
 
+    it('sorts backdated entries by transactionDate descending rather than createdAt', async () => {
+      vi.mocked(mockRepository.getByPeriod).mockResolvedValue([
+        {
+          id: 'backdated',
+          userId,
+          type: 'expense',
+          amount: 40000,
+          category: 'Makan',
+          transactionDate: new Date('2025-01-10'),
+          createdAt: new Date('2025-01-25') // entered later
+        },
+        {
+          id: 'newer-tx',
+          userId,
+          type: 'expense',
+          amount: 20000,
+          category: 'Kopi',
+          transactionDate: new Date('2025-01-22'),
+          createdAt: new Date('2025-01-22')
+        }
+      ])
+
+      const result = await useCase.execute({ userId, from, to })
+      expect(result[0].id).toBe('newer-tx')
+      expect(result[1].id).toBe('backdated')
+    })
+
     it('should return empty array when no transactions found', async () => {
       vi.mocked(mockRepository.getByPeriod).mockResolvedValue([])
 

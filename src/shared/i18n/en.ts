@@ -183,7 +183,17 @@ export const en: Translations = {
     emptyDesc: 'Record a few transactions to generate financial insights.',
     increasing: 'Increasing',
     decreasing: 'Decreasing',
-    stable: 'Stable'
+    stable: 'Stable',
+    severityInfo: 'Info',
+    severityWarning: 'Warning',
+    severityCritical: 'Critical',
+    spendingTrendTitle: 'Spending Trend',
+    topCategoryTitle: 'Top Spending Category',
+    savingsRateTitle: 'Savings Rate',
+    recommendationsTitle: 'Actionable Recommendations',
+    potentialSavings: 'Potential savings',
+    reduceSpendingTitle: 'Consider Reducing Spending',
+    saveMoreTitle: 'Improve Your Savings'
   },
   categories: {
     title: 'Categories',

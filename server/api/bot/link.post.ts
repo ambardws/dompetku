@@ -1,123 +1,43 @@
 /**
  * Link Bot User with Token
  * POST /api/bot/link
+ * Thin HTTP adapter delegating to BotLinkingUseCase + SupabaseBotUserRepository.
  */
+import { createClient } from '@supabase/supabase-js'
+import { BotLinkingUseCase } from '../../../src/modules/bot/application/use-cases/BotLinkingUseCase'
+import { SupabaseBotUserRepository } from '../../../src/modules/bot/infrastructure/SupabaseBotUserRepository'
+
 export default defineEventHandler(async (event) => {
   try {
     const body = await readBody(event)
-    const { token, platform, platformUserId, platformUsername } = body
+    const { token, platform, platformUserId, platformUsername } = body || {}
 
-    if (!token || !platform || !platformUserId) {
-      return {
-        success: false,
-        message: 'Missing required fields'
-      }
-    }
-
-    // Get runtime config
     const config = useRuntimeConfig()
-    const supabaseUrl = config.public.supabaseUrl
-    const supabaseKey = config.public.supabaseKey
+    const supabase = createClient(config.public.supabaseUrl, config.public.supabaseKey)
+    const botLinking = new BotLinkingUseCase(new SupabaseBotUserRepository(supabase))
 
-    // Find and validate token (use service role key for admin access)
-    const tokenResponse = await fetch(
-      `${supabaseUrl}/rest/v1/bot_link_tokens?token=eq.${token}&select=*`,
-      {
-        headers: {
-          'apikey': supabaseKey,
-          'Authorization': `Bearer ${supabaseKey}`
-        }
-      }
-    )
-
-    const tokens = await tokenResponse.json()
-    if (!tokens || tokens.length === 0) {
-      return {
-        success: false,
-        message: 'Invalid or expired token'
-      }
-    }
-
-    const linkTokenData = tokens[0]
-
-    // Check if token is expired
-    const expiresAt = new Date(linkTokenData.expires_at)
-    if (expiresAt < new Date()) {
-      return {
-        success: false,
-        message: 'Token has expired'
-      }
-    }
-
-    // Check if platform user already linked
-    const existingBotResponse = await fetch(
-      `${supabaseUrl}/rest/v1/bot_users?platform=eq.${platform}&platform_user_id=eq.${platformUserId}&select=id`,
-      {
-        headers: {
-          'apikey': supabaseKey,
-          'Authorization': `Bearer ${supabaseKey}`
-        }
-      }
-    )
-
-    const existingBots = await existingBotResponse.json()
-    if (existingBots && existingBots.length > 0) {
-      return {
-        success: false,
-        message: 'Bot user already linked to an account'
-      }
-    }
-
-    // Generate unique ID for bot user
-    const botUserId = `bot_${platform}_${Date.now()}_${Math.random().toString(36).substring(2, 9)}`
-
-    // Create bot user
-    const createBotResponse = await fetch(`${supabaseUrl}/rest/v1/bot_users`, {
-      method: 'POST',
-      headers: {
-        'apikey': supabaseKey,
-        'Authorization': `Bearer ${supabaseKey}`,
-        'Content-Type': 'application/json',
-        'Prefer': 'return=representation'
-      },
-      body: JSON.stringify({
-        id: botUserId,
-        user_id: linkTokenData.user_id,
-        platform,
-        platform_user_id: platformUserId,
-        platform_username: platformUsername || null
-      })
+    const result = await botLinking.verifyAndLink({
+      token,
+      platform,
+      platformUserId: platformUserId != null ? String(platformUserId) : '',
+      platformUsername
     })
 
-    if (!createBotResponse.ok) {
-      const errorText = await createBotResponse.text()
-      console.error('Bot user creation error:', errorText)
+    if (!result.success || !result.botUser) {
       return {
         success: false,
-        message: 'Failed to link bot user'
+        message: result.message
       }
     }
-
-    const botUsers = await createBotResponse.json()
-    const botUser = botUsers[0]
-
-    // Delete used token
-    await fetch(`${supabaseUrl}/rest/v1/bot_link_tokens?id=eq.${linkTokenData.id}`, {
-      method: 'DELETE',
-      headers: {
-        'apikey': supabaseKey,
-        'Authorization': `Bearer ${supabaseKey}`
-      }
-    })
 
     return {
       success: true,
       botUser: {
-        id: botUser.id,
-        platform: botUser.platform,
-        platformUsername: botUser.platform_username
+        id: result.botUser.id,
+        platform: result.botUser.platform,
+        platformUsername: result.botUser.platformUsername
       },
-      message: 'Bot linked successfully'
+      message: result.message
     }
   } catch (error: any) {
     console.error('Link bot error:', error)

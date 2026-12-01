@@ -1,24 +1,19 @@
-import { useAuth } from '~shared/composables/useAuth'
+import { useAuth, isPublicRoute } from '~shared/composables/useAuth'
 
-export default defineNuxtRouteMiddleware(async (to, from) => {
-  // Skip on server-side to avoid SSR issues
-  if (process.server) return
+export default defineNuxtRouteMiddleware(async (to) => {
+  // Auth session lives in client storage/cookies; app.vue handles initial hydration gate
+  if (import.meta.server) return
 
-  // Define public routes that don't need authentication
-  const publicRoutes = ['/login', '/register']
-
-  // If going to a public route, allow it
-  if (publicRoutes.includes(to.path)) return
-
-  // Check authentication
   const { user, init } = useAuth()
+  await init()
 
-  // Initialize auth if not already loaded
-  if (!user.value) {
-    await init()
+  if (isPublicRoute(to.path)) {
+    if (user.value) {
+      return navigateTo('/', { replace: true })
+    }
+    return
   }
 
-  // If not authenticated, redirect to login
   if (!user.value) {
     return navigateTo('/login', { replace: true })
   }

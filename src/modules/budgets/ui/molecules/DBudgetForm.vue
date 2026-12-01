@@ -87,7 +87,6 @@
         type="button"
         variant="ghost"
         size="lg"
-        :loading="deleting"
         class="px-3.5 text-expense hover:bg-expense/10"
         @click="handleDelete"
       >
@@ -98,7 +97,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, computed } from 'vue'
+import { reactive, watch, computed } from 'vue'
 import type { Category } from '~modules/categories/domain/entities/Category'
 import type { Budget } from '~modules/budgets/domain/entities/Budget'
 import DCategorySelector from '~modules/categories/ui/molecules/DCategorySelector.vue'
@@ -131,7 +130,6 @@ const form = reactive({
 })
 
 const errors = reactive<Record<string, string>>({})
-const deleting = ref(false)
 
 const expenseCategories = computed(() =>
   props.categories.filter(c => c.type === 'expense')

@@ -22,62 +22,49 @@
         :reminders="reminders"
         :loading="loading"
         @toggle-active="handleToggleActive"
+        @edit="openEdit"
+        @delete="handleDelete"
       />
     </div>
 
-    <!-- Teleported Modal Dialog -->
-    <Teleport to="body">
-      <div
-        v-if="showForm"
-        role="dialog"
-        aria-modal="true"
-        class="fixed inset-0 z-modal flex items-center justify-center p-4 overlay-backdrop"
-        @click.self="closeForm"
-      >
-        <div class="bg-pill rounded-3xl border border-rule shadow-popover w-full max-w-md p-6 max-h-[90dvh] overflow-y-auto space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-ink">
-              {{ editingReminder ? t.reminders.editTitle : t.reminders.newTitle }}
-            </h2>
-            <button
-              type="button"
-              @click="closeForm"
-              class="icon-btn rounded-full bg-tray hover:bg-tray-hover text-muted hover:text-ink"
-              :aria-label="t.common.close"
-            >
-              <DIcon name="close" :size="16" />
-            </button>
-          </div>
-          <DBillReminderForm
-            :reminder="editingReminder"
-            :loading="saving"
-            @submit="handleSubmit"
-            @delete="handleDelete"
-          />
-        </div>
-      </div>
-    </Teleport>
+    <!-- Shared Modal Dialog -->
+    <DModalDialog
+      v-model="showForm"
+      :title="editingReminder ? t.reminders.editTitle : t.reminders.newTitle"
+      :close-label="t.common.close"
+      @close="editingReminder = undefined"
+    >
+      <DBillReminderForm
+        :key="editingReminder?.id || 'create'"
+        :reminder="editingReminder"
+        :loading="saving"
+        @submit="handleSubmit"
+      />
+    </DModalDialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import type { BillReminder } from '~modules/reminders/domain/entities/BillReminder'
-import { CreateBillReminderUseCase } from '~modules/reminders/application/use-cases/CreateBillReminderUseCase'
+import { ManageBillRemindersUseCase } from '~modules/reminders/application/use-cases/ManageBillRemindersUseCase'
 import { useAuth } from '~shared/composables/useAuth'
 import { useLocale } from '~shared/composables/useLocale'
 import { useToast } from '~shared/composables/useToast'
+import { useConfirm } from '~shared/composables/useConfirm'
 import { useRepositories } from '~shared/composables/useRepositories'
 import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
+import DModalDialog from '~shared/ui/molecules/DModalDialog.vue'
 import DBillReminderList from '~modules/reminders/ui/organisms/DBillReminderList.vue'
 import DBillReminderForm from '~modules/reminders/ui/molecules/DBillReminderForm.vue'
 
-useHead({ title: 'Tagihan' })
-
 const { user } = useAuth()
 const { t } = useLocale()
+useHead(() => ({ title: t.value.nav.reminders }))
 const toast = useToast()
+const confirm = useConfirm()
 const repos = useRepositories()
+const manager = new ManageBillRemindersUseCase(repos.reminders)
 
 const reminders = ref<BillReminder[]>([])
 const loading = ref(false)
@@ -90,6 +77,11 @@ const openCreate = () => {
   showForm.value = true
 }
 
+const openEdit = (reminder: BillReminder) => {
+  editingReminder.value = reminder
+  showForm.value = true
+}
+
 const closeForm = () => {
   showForm.value = false
   editingReminder.value = undefined
@@ -99,7 +91,7 @@ const loadReminders = async () => {
   if (!user.value?.id) return
   loading.value = true
   try {
-    reminders.value = await repos.reminders.getByUserId(user.value.id)
+    reminders.value = await manager.list(user.value.id)
   } catch {
     toast.error(t.value.reminders.loadError)
   } finally {
@@ -107,17 +99,23 @@ const loadReminders = async () => {
   }
 }
 
-// Routes creation through CreateBillReminderUseCase domain seam (fixes empty-UUID bypass)
 const handleSubmit = async (data: Partial<BillReminder>) => {
   if (!user.value?.id) return
   saving.value = true
   try {
     if (editingReminder.value) {
-      await repos.reminders.update(editingReminder.value.id, data)
+      await manager.update(editingReminder.value.id, {
+        title: data.title,
+        amount: data.amount,
+        categoryId: data.categoryId,
+        frequency: data.frequency,
+        nextDueDate: data.nextDueDate,
+        reminderDays: data.reminderDays,
+        notes: data.notes
+      })
       toast.success(t.value.reminders.updatedSuccess)
     } else {
-      const useCase = new CreateBillReminderUseCase(repos.reminders)
-      await useCase.execute({
+      await manager.create({
         userId: user.value.id,
         title: data.title!,
         amount: data.amount!,
@@ -138,12 +136,19 @@ const handleSubmit = async (data: Partial<BillReminder>) => {
   }
 }
 
-const handleDelete = async () => {
-  if (!editingReminder.value) return
+const handleDelete = async (reminder: BillReminder) => {
+  const confirmed = await confirm.danger(
+    t.value.common.delete,
+    `${reminder.title} — ${t.value.common.delete}?`,
+    t.value.common.delete,
+    t.value.common.cancel
+  )
+  if (!confirmed) return
+
   try {
-    await repos.reminders.delete(editingReminder.value.id)
+    await manager.delete(reminder.id)
     toast.success(t.value.reminders.deletedSuccess)
-    closeForm()
+    if (editingReminder.value?.id === reminder.id) closeForm()
     await loadReminders()
   } catch {
     toast.error(t.value.reminders.deleteError)
@@ -152,23 +157,12 @@ const handleDelete = async () => {
 
 const handleToggleActive = async (id: string, isActive: boolean) => {
   try {
-    await repos.reminders.update(id, { isActive })
+    await manager.toggleActive(id, isActive)
     await loadReminders()
   } catch {
     toast.error(t.value.reminders.updateError)
   }
 }
 
-const onKeydown = (e: KeyboardEvent) => {
-  if (e.key === 'Escape' && showForm.value) closeForm()
-}
-
-onMounted(() => {
-  loadReminders()
-  document.addEventListener('keydown', onKeydown)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('keydown', onKeydown)
-})
+onMounted(loadReminders)
 </script>

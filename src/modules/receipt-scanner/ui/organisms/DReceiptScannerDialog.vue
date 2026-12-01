@@ -76,7 +76,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
+import { ref, computed, watch, onUnmounted } from 'vue'
 import { useReceiptScanner } from '~shared/composables/useReceiptScanner'
 import { useLocale } from '~shared/composables/useLocale'
 import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
@@ -126,11 +126,26 @@ const handleRemove = () => {
   phase.value = 'upload'
 }
 
+let autoCloseTimer: ReturnType<typeof setTimeout> | null = null
+let resetTimer: ReturnType<typeof setTimeout> | null = null
+
+const clearTimers = () => {
+  if (autoCloseTimer) {
+    clearTimeout(autoCloseTimer)
+    autoCloseTimer = null
+  }
+  if (resetTimer) {
+    clearTimeout(resetTimer)
+    resetTimer = null
+  }
+}
+
 const handleConfirm = (data: ScannedReceipt) => {
   emit('scan', data)
   phase.value = 'success'
 
-  setTimeout(() => {
+  clearTimers()
+  autoCloseTimer = setTimeout(() => {
     handleClose()
   }, 1500)
 }
@@ -141,8 +156,9 @@ const handleCancel = () => {
 }
 
 const handleClose = () => {
+  clearTimers()
   emit('update:modelValue', false)
-  setTimeout(() => {
+  resetTimer = setTimeout(() => {
     reset()
     phase.value = 'upload'
   }, 300)
@@ -150,8 +166,11 @@ const handleClose = () => {
 
 watch(() => props.modelValue, (newValue) => {
   if (newValue) {
+    clearTimers()
     reset()
     phase.value = 'upload'
   }
 })
+
+onUnmounted(clearTimers)
 </script>

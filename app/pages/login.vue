@@ -53,11 +53,11 @@ import { useLocale } from '~shared/composables/useLocale'
 import { useDarkMode } from '~shared/composables/useDarkMode'
 
 definePageMeta({ layout: false })
-useHead({ title: 'Masuk' })
 
 const loginFormRef = ref<InstanceType<typeof DLoginForm> | null>(null)
 const { login } = useAuth()
 const { locale, t, toggleLocale } = useLocale()
+useHead(() => ({ title: t.value.auth.loginTitle }))
 const { isDark, toggle: toggleDarkMode } = useDarkMode()
 const router = useRouter()
 

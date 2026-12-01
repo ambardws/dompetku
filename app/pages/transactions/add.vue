@@ -66,10 +66,9 @@ import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
 import DTransactionForm from '~modules/transactions/ui/organisms/DTransactionForm.vue'
 import DReceiptScannerDialog from '~modules/receipt-scanner/ui/organisms/DReceiptScannerDialog.vue'
 
-useHead({ title: 'Catat Transaksi' })
-
 const { user } = useAuth()
 const { t } = useLocale()
+useHead(() => ({ title: editMode.value ? t.value.transactions.editTitle : t.value.transactions.addTitle }))
 const repos = useRepositories()
 const { load: reloadLedger } = useTransactionLedger()
 const router = useRouter()
@@ -154,7 +153,7 @@ onMounted(async () => {
     editMode.value = true
     try {
       const found = await repos.transactions.getById(editId)
-      if (found) {
+      if (found && (!user.value?.id || found.userId === user.value.id)) {
         editingTransaction.value = found
       } else {
         toast.error(t.value.transactions.notFound)

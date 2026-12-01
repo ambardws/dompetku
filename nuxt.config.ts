@@ -27,10 +27,15 @@ export default defineNuxtConfig({
   // SSR configuration
   ssr: true,
 
-  // Nitro configuration for Netlify
+  // Nitro configuration for Netlify + Windows ESM dev compatibility
+  // Inline @supabase/supabase-js so Nitro dev on Windows does not emit bare C:\ imports
+  // for its extensionless internal lib/* files.
   nitro: {
     preset: 'netlify',
-    serveStatic: true
+    serveStatic: true,
+    externals: {
+      inline: ['@supabase/supabase-js']
+    }
   },
 
   // Modules
@@ -46,16 +51,11 @@ export default defineNuxtConfig({
     configPath: 'tailwind.config.ts'
   },
 
-  // Supabase configuration
+  // Supabase configuration (auth redirects handled by app.vue + auth.global.ts)
   supabase: {
     url: process.env.SUPABASE_URL,
     key: process.env.SUPABASE_KEY,
-    redirect: false,
-    redirectOptions: {
-      login: '/login',
-      callback: '/auth/callback',
-      exclude: ['/', '/login', '/register', '/categories', '/transactions', '/transactions/recurring', '/budgets', '/reminders', '/insights']
-    }
+    redirect: false
   },
 
   // Runtime config for client-side environment variables

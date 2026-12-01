@@ -385,6 +385,30 @@ describe('GetFinancialInsightsUseCase', () => {
   })
 
   describe('Period Handling', () => {
+    it('fetches current period once without duplicate query', async () => {
+      const now = new Date()
+      let fetchCount = 0
+      const original = repository.getByPeriod.bind(repository)
+      repository.getByPeriod = async (u, s, e) => {
+        fetchCount++
+        return original(u, s, e)
+      }
+
+      repository.addTransaction({
+        id: 'tx-single-fetch',
+        userId: 'user-1',
+        type: 'expense',
+        amount: 500000,
+        category: 'makan',
+        createdAt: now,
+        updatedAt: now
+      })
+
+      await useCase.execute({ userId: 'user-1', period: 'current_month' })
+      // 1 query for current period + 1 query for preceding comparison window (was 3)
+      expect(fetchCount).toBe(2)
+    })
+
     it('should handle last_3_months period', async () => {
       const now = new Date()
       const twoMonthsAgo = new Date(now)

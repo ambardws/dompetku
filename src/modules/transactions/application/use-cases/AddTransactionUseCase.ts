@@ -4,6 +4,7 @@
  */
 import type { Transaction, CreateTransactionInput } from '../../domain/entities/Transaction'
 import type { TransactionRepository } from '../../domain/repositories/TransactionRepository'
+import { generateUuid } from '../../../../shared/utils/uuid'
 
 export class AddTransactionUseCase {
   constructor(private repository: TransactionRepository) {}
@@ -14,7 +15,7 @@ export class AddTransactionUseCase {
 
     // Map to entity
     const transaction: Transaction = {
-      id: crypto.randomUUID(),
+      id: generateUuid(),
       userId: input.userId,
       type: input.type,
       amount: input.amount,

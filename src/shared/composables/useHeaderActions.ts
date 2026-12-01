@@ -6,6 +6,8 @@ import { useToast } from './useToast'
 import { useBotLink } from './useBotLink'
 import { useLocale } from './useLocale'
 import { useTransactionLedger } from './useTransactionLedger'
+import { useCategoryCatalog } from './useCategoryCatalog'
+import { useNotifications } from './useNotifications'
 import { ExportTransactionsUseCase } from '~modules/transactions/application/use-cases/ExportTransactionsUseCase'
 import { downloadFile } from '~shared/utils/downloadFile'
 import type { Transaction, ExportFormat } from '~modules/transactions/domain/entities/Transaction'
@@ -25,6 +27,8 @@ export function useHeaderActions() {
   const toast = useToast()
   const { t } = useLocale()
   const { transactions, reset: resetLedger } = useTransactionLedger()
+  const { reset: resetCategories } = useCategoryCatalog()
+  const { reset: resetNotifications } = useNotifications()
   const {
     isGeneratingToken,
     linkToken,
@@ -55,10 +59,6 @@ export function useHeaderActions() {
     } catch {
       toast.error(t.value.transactions.exportError)
     }
-  }
-
-  const setTransactions = (items: Transaction[]) => {
-    transactions.value = items
   }
 
   const openBotLinkDialog = async () => {
@@ -97,6 +97,8 @@ export function useHeaderActions() {
     const result = await logout()
     if (result.success) {
       resetLedger()
+      resetCategories()
+      resetNotifications()
       await router.push('/login')
     }
   }
@@ -108,7 +110,6 @@ export function useHeaderActions() {
     botLinkError,
     botTokenTimeRemaining,
     handleExport,
-    setTransactions,
     openBotLinkDialog,
     handleGenerateLinkToken,
     handleCopyToken,

@@ -76,22 +76,22 @@
       <div class="mt-6 flex flex-col sm:flex-row sm:items-center gap-4">
         <div class="flex-1 space-y-1.5">
           <div class="flex items-center justify-between text-[11px] font-semibold tabular-nums">
-            <span class="text-income">{{ cashflowBar.incomePct }}% {{ t.home.income }}</span>
-            <span class="text-expense">{{ cashflowBar.expensePct }}% {{ t.home.expense }}</span>
+            <span class="text-income">{{ summary.incomePct }}% {{ t.home.income }}</span>
+            <span class="text-expense">{{ summary.expensePct }}% {{ t.home.expense }}</span>
           </div>
           <div class="h-2 rounded-full bg-rule/60 overflow-hidden flex gap-0.5">
             <div
               class="h-full bg-income rounded-l-full transition-all duration-500"
-              :style="{ width: `${cashflowBar.incomePct}%` }"
+              :style="{ width: `${summary.incomePct}%` }"
             />
             <div
               class="h-full bg-expense/85 rounded-r-full transition-all duration-500"
-              :style="{ width: `${cashflowBar.expensePct}%` }"
+              :style="{ width: `${summary.expensePct}%` }"
             />
           </div>
         </div>
         <div class="w-full sm:w-64 shrink-0">
-          <DPeriodSelector v-model="currentPeriod" />
+          <DDatePickerRange v-model="currentPeriod" />
         </div>
       </div>
     </section>
@@ -291,6 +291,8 @@ import { useRouter } from 'vue-router'
 import type { Transaction } from '~modules/transactions/domain/entities/Transaction'
 import type { BillReminder } from '~modules/reminders/domain/entities/BillReminder'
 import { GetMonthlyBudgetOverviewUseCase } from '~modules/budgets/application/use-cases/GetMonthlyBudgetOverviewUseCase'
+import { GetUpcomingRemindersUseCase } from '~modules/reminders/application/use-cases/GetUpcomingRemindersUseCase'
+import { computeTopExpenseCategories } from '~shared/utils/ledgerSummary'
 import { useAuth } from '~shared/composables/useAuth'
 import { useLocale } from '~shared/composables/useLocale'
 import { useToast } from '~shared/composables/useToast'
@@ -298,15 +300,14 @@ import { useConfirm } from '~shared/composables/useConfirm'
 import { useRepositories } from '~shared/composables/useRepositories'
 import { useTransactionLedger } from '~shared/composables/useTransactionLedger'
 import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
-import DPeriodSelector from '~modules/analytics/ui/molecules/DPeriodSelector.vue'
+import DDatePickerRange from '~modules/analytics/ui/molecules/DDatePickerRange.vue'
 import DTransactionRow from '~modules/transactions/ui/molecules/DTransactionRow.vue'
 import DTransactionListSkeleton from '~modules/transactions/ui/organisms/DTransactionListSkeleton.vue'
-
-useHead({ title: 'Beranda' })
 
 const router = useRouter()
 const { user } = useAuth()
 const { t, formatMoney, formatMoneyCompact, formatDate } = useLocale()
+useHead(() => ({ title: t.value.nav.home }))
 const toast = useToast()
 const confirm = useConfirm()
 const repos = useRepositories()
@@ -339,33 +340,7 @@ const greetingTime = computed(() => {
 })
 
 const recentTransactions = computed(() => transactions.value.slice(0, 6))
-
-const cashflowBar = computed(() => {
-  const total = summary.value.income + summary.value.expense
-  if (total === 0) return { incomePct: 0, expensePct: 0 }
-  const incomePct = Math.round((summary.value.income / total) * 100)
-  return { incomePct, expensePct: 100 - incomePct }
-})
-
-const topExpenseCategories = computed(() => {
-  const expenses = transactions.value.filter(tx => tx.type === 'expense')
-  const total = expenses.reduce((sum, tx) => sum + tx.amount, 0)
-  if (total === 0) return []
-
-  const map = new Map<string, number>()
-  for (const tx of expenses) {
-    map.set(tx.category, (map.get(tx.category) || 0) + tx.amount)
-  }
-
-  return Array.from(map.entries())
-    .map(([name, amount]) => ({
-      name,
-      amount,
-      percentage: Math.round((amount / total) * 100)
-    }))
-    .sort((a, b) => b.amount - a.amount)
-    .slice(0, 4)
-})
+const topExpenseCategories = computed(() => computeTopExpenseCategories(transactions.value, 4))
 
 const loadSideWidgets = async () => {
   if (!user.value?.id) return
@@ -376,14 +351,18 @@ const loadSideWidgets = async () => {
       repos.transactions,
       repos.categories
     )
+    const upcomingRemindersUseCase = new GetUpcomingRemindersUseCase(repos.reminders)
 
-    const [overview, allReminders] = await Promise.all([
+    const [overview, upcoming] = await Promise.all([
       budgetOverviewUseCase.execute({
         userId: user.value.id,
         referenceDate: currentPeriod.value.from,
         limit: 3
       }),
-      repos.reminders.getByUserId(user.value.id)
+      upcomingRemindersUseCase.execute({
+        userId: user.value.id,
+        days: 30
+      })
     ])
 
     budgetSnapshots.value = overview.items.map(item => ({
@@ -394,10 +373,7 @@ const loadSideWidgets = async () => {
       percentage: item.budgetStatus.percentage
     }))
 
-    upcomingReminders.value = allReminders
-      .filter(r => r.isActive)
-      .sort((a, b) => new Date(a.nextDueDate).getTime() - new Date(b.nextDueDate).getTime())
-      .slice(0, 3)
+    upcomingReminders.value = upcoming.slice(0, 3).map(u => u.reminder)
   } catch {
     // Non-blocking secondary widgets
   } finally {

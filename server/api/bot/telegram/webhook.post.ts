@@ -1,9 +1,10 @@
 /**
  * Telegram Bot Webhook Adapter
- * Thin HTTP adapter: parses Telegram payload, delegates /link to /api/bot/link,
- * and routes all other commands through ProcessBotMessageUseCase.
+ * Thin HTTP adapter: routes /link through BotLinkingUseCase and all other
+ * commands through ProcessBotMessageUseCase — zero self-HTTP hops.
  */
 import { createClient } from '@supabase/supabase-js'
+import { BotLinkingUseCase } from '../../../../src/modules/bot/application/use-cases/BotLinkingUseCase'
 import { ProcessBotMessageUseCase } from '../../../../src/modules/bot/application/use-cases/ProcessBotMessageUseCase'
 import { SupabaseBotUserRepository } from '../../../../src/modules/bot/infrastructure/SupabaseBotUserRepository'
 import { SupabaseTransactionRepository } from '../../../../src/modules/transactions/infrastructure/SupabaseTransactionRepository'
@@ -26,20 +27,18 @@ export default defineEventHandler(async (event) => {
 
     const config = useRuntimeConfig()
     const botToken = config.telegramBotToken
-    const supabaseUrl = config.public.supabaseUrl
-    const supabaseKey = config.public.supabaseKey
+    const supabase = createClient(config.public.supabaseUrl, config.public.supabaseKey)
+    const botUserRepo = new SupabaseBotUserRepository(supabase)
 
-    // /link delegates to the token-verification endpoint
+    // /link delegates directly to the tested BotLinkingUseCase domain module
     if (text.trim().startsWith('/link ')) {
       const token = text.trim().replace('/link ', '').trim()
-      const linkResult = await $fetch<{ success: boolean; message?: string }>('/api/bot/link', {
-        method: 'POST',
-        body: {
-          token,
-          platform: 'telegram',
-          platformUserId: chatId.toString(),
-          platformUsername: username
-        }
+      const botLinking = new BotLinkingUseCase(botUserRepo)
+      const linkResult = await botLinking.verifyAndLink({
+        token,
+        platform: 'telegram',
+        platformUserId: chatId.toString(),
+        platformUsername: username
       })
 
       const reply = linkResult.success
@@ -52,8 +51,6 @@ export default defineEventHandler(async (event) => {
     }
 
     // Delegate all other messages to the tested Bot Domain module
-    const supabase = createClient(supabaseUrl, supabaseKey)
-    const botUserRepo = new SupabaseBotUserRepository(supabase)
     const transactionRepo = new SupabaseTransactionRepository(supabase)
     const categoryRepo = new SupabaseCategoryRepository(supabase)
 

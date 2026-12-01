@@ -243,13 +243,14 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '~shared/composables/useAuth'
 import { useDarkMode } from '~shared/composables/useDarkMode'
 import { useThemePalette } from '~shared/composables/useThemePalette'
 import { useLocale } from '~shared/composables/useLocale'
 import { useHeaderActions } from '~shared/composables/useHeaderActions'
+import { useNotifications } from '~shared/composables/useNotifications'
 import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
 import DNotificationBell from '~shared/ui/molecules/DNotificationBell.vue'
 import DBottomNav from '~shared/ui/organisms/DBottomNav.vue'
@@ -262,6 +263,7 @@ const { user } = useAuth()
 const { isDark, toggle: toggleDarkMode } = useDarkMode()
 const { palette, palettes, activePreset, setPalette } = useThemePalette()
 const { locale, t, toggleLocale } = useLocale()
+const { syncFinancialAlerts } = useNotifications()
 const {
   showBotLinkDialog,
   isGeneratingToken,
@@ -337,6 +339,15 @@ const onKeydown = (event: KeyboardEvent) => {
 onMounted(() => {
   document.addEventListener('click', onDocumentClick)
   document.addEventListener('keydown', onKeydown)
+  if (user.value?.id) {
+    syncFinancialAlerts(user.value.id, locale.value)
+  }
+})
+
+watch([() => user.value?.id, locale], ([userId, nextLocale]) => {
+  if (userId) {
+    syncFinancialAlerts(userId, nextLocale)
+  }
 })
 
 onUnmounted(() => {

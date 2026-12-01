@@ -184,6 +184,16 @@ export interface Translations {
     increasing: string
     decreasing: string
     stable: string
+    severityInfo: string
+    severityWarning: string
+    severityCritical: string
+    spendingTrendTitle: string
+    topCategoryTitle: string
+    savingsRateTitle: string
+    recommendationsTitle: string
+    potentialSavings: string
+    reduceSpendingTitle: string
+    saveMoreTitle: string
   }
   categories: {
     title: string

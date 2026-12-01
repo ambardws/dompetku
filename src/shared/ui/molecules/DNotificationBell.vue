@@ -61,7 +61,11 @@
                 <p class="text-xs font-semibold text-ink leading-snug">
                   {{ notification.title }}
                 </p>
-                <span v-if="!notification.read" class="w-2 h-2 rounded-full bg-accent shrink-0 mt-1" />
+                <span
+                  v-if="!notification.read"
+                  class="w-2 h-2 rounded-full shrink-0 mt-1"
+                  :class="notification.type === 'error' ? 'bg-expense' : notification.type === 'warning' ? 'bg-warning' : 'bg-accent'"
+                />
               </div>
               <p class="text-xs text-ink-2 mt-0.5 leading-snug">{{ notification.message }}</p>
               <p class="text-[11px] text-muted mt-1">{{ formatTimestamp(notification.timestamp) }}</p>
@@ -85,12 +89,14 @@
 
 <script setup lang="ts">
 import { ref, onMounted, onUnmounted } from 'vue'
+import { useRouter } from 'vue-router'
 import { useNotifications } from '~shared/composables/useNotifications'
 import type { Notification } from '~shared/composables/useNotifications'
 import { useConfirm } from '~shared/composables/useConfirm'
 import { useLocale } from '~shared/composables/useLocale'
 import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
 
+const router = useRouter()
 const { notifications, unreadCount, markAsRead, markAllAsRead, clearAll } = useNotifications()
 const confirm = useConfirm()
 const { t, formatTimestamp } = useLocale()
@@ -123,6 +129,10 @@ onUnmounted(() => {
 
 const handleNotificationClick = (notification: Notification) => {
   if (!notification.read) markAsRead(notification.id)
+  if (notification.route) {
+    closeDropdown()
+    router.push(notification.route)
+  }
 }
 
 const handleClearAll = async () => {

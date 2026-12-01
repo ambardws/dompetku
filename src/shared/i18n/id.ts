@@ -183,7 +183,17 @@ export const id: Translations = {
     emptyDesc: 'Catat beberapa transaksi agar wawasan keuangan dapat dihitung.',
     increasing: 'Meningkat',
     decreasing: 'Menurun',
-    stable: 'Stabil'
+    stable: 'Stabil',
+    severityInfo: 'Info',
+    severityWarning: 'Perhatian',
+    severityCritical: 'Kritis',
+    spendingTrendTitle: 'Tren Pengeluaran',
+    topCategoryTitle: 'Kategori Terbesar',
+    savingsRateTitle: 'Rasio Tabungan',
+    recommendationsTitle: 'Rekomendasi Aksi',
+    potentialSavings: 'Potensi hemat',
+    reduceSpendingTitle: 'Pertimbangkan Kurangi Pengeluaran',
+    saveMoreTitle: 'Tingkatkan Tabungan'
   },
   categories: {
     title: 'Kategori',

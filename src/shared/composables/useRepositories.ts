@@ -1,13 +1,13 @@
 /**
  * Unified Repository Registry Seam
  * Single adapter factory returning cached, consistently typed repository instances
- * across all 8 application domains (auth, transactions, budgets, categories,
- * reminders, recurring, insights, bot).
+ * across all 7 live application domains (auth, transactions, budgets, categories,
+ * reminders, recurring, bot). Insights reads directly via the transactions seam.
  */
 import { useSupabaseClient } from '#imports'
 import { SupabaseAuthRepository } from '~modules/auth/infrastructure/repositories/SupabaseAuthRepository'
 import type { AuthRepository } from '~modules/auth/domain/repositories/AuthRepository'
-import { SupabaseTransactionRepository } from '~modules/transactions/infrastructure'
+import { SupabaseTransactionRepository } from '~modules/transactions/infrastructure/SupabaseTransactionRepository'
 import type { TransactionRepository } from '~modules/transactions/domain/repositories/TransactionRepository'
 import { SupabaseBudgetRepository } from '~modules/budgets/infrastructure/SupabaseBudgetRepository'
 import type { BudgetRepository } from '~modules/budgets/domain/repositories/BudgetRepository'
@@ -17,7 +17,6 @@ import { SupabaseBillReminderRepository } from '~modules/reminders/infrastructur
 import type { BillReminderRepository } from '~modules/reminders/domain/repositories/BillReminderRepository'
 import { SupabaseRecurringTransactionRepository } from '~modules/recurring/infrastructure/SupabaseRecurringTransactionRepository'
 import type { RecurringTransactionRepository } from '~modules/recurring/domain/repositories/RecurringTransactionRepository'
-import { TransactionInsightRepository } from '~modules/insights/infrastructure/TransactionInsightRepository'
 import { SupabaseBotUserRepository } from '~modules/bot/infrastructure/SupabaseBotUserRepository'
 import type { BotUserRepository } from '~modules/bot/domain/repositories/BotUserRepository'
 
@@ -28,7 +27,6 @@ export interface RepositoryRegistry {
   categories: CategoryRepository
   reminders: BillReminderRepository
   recurring: RecurringTransactionRepository
-  insights: TransactionInsightRepository
   bot: BotUserRepository
 }
 
@@ -40,7 +38,6 @@ function createRegistry(supabase: ReturnType<typeof useSupabaseClient>): Reposit
     categories: new SupabaseCategoryRepository(supabase),
     reminders: new SupabaseBillReminderRepository(supabase),
     recurring: new SupabaseRecurringTransactionRepository(supabase),
-    insights: new TransactionInsightRepository(supabase),
     bot: new SupabaseBotUserRepository(supabase)
   }
 }

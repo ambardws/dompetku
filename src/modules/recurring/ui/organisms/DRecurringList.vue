@@ -25,6 +25,8 @@
         :key="recurring.id"
         :transaction="recurring"
         @toggle-active="handleToggleActive"
+        @edit="emit('edit', $event)"
+        @delete="emit('delete', $event)"
       />
     </div>
   </div>
@@ -44,7 +46,8 @@ interface Props {
 withDefaults(defineProps<Props>(), { loading: false })
 const emit = defineEmits<{
   toggleActive: [id: string, isActive: boolean]
-  loadMore: []
+  edit: [transaction: RecurringTransaction]
+  delete: [transaction: RecurringTransaction]
 }>()
 
 const { t } = useLocale()

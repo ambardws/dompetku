@@ -33,64 +33,51 @@
         :recurrings="recurrings"
         :loading="loading"
         @toggle-active="handleToggleActive"
+        @edit="openEdit"
+        @delete="handleDelete"
       />
     </div>
 
-    <!-- Teleported Modal Dialog -->
-    <Teleport to="body">
-      <div
-        v-if="showForm"
-        role="dialog"
-        aria-modal="true"
-        class="fixed inset-0 z-modal flex items-center justify-center p-4 overlay-backdrop"
-        @click.self="closeForm"
-      >
-        <div class="bg-pill rounded-3xl border border-rule shadow-popover w-full max-w-md p-6 max-h-[90dvh] overflow-y-auto space-y-4">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-bold text-ink">
-              {{ editingRecurring ? t.recurring.editTitle : t.recurring.newTitle }}
-            </h2>
-            <button
-              type="button"
-              @click="closeForm"
-              class="icon-btn rounded-full bg-tray hover:bg-tray-hover text-muted hover:text-ink"
-              :aria-label="t.common.close"
-            >
-              <DIcon name="close" :size="16" />
-            </button>
-          </div>
-          <DRecurringForm
-            :recurring="editingRecurring"
-            :loading="saving"
-            @submit="handleSubmit"
-            @delete="handleDelete"
-          />
-        </div>
-      </div>
-    </Teleport>
+    <!-- Shared Modal Dialog -->
+    <DModalDialog
+      v-model="showForm"
+      :title="editingRecurring ? t.recurring.editTitle : t.recurring.newTitle"
+      :close-label="t.common.close"
+      @close="editingRecurring = undefined"
+    >
+      <DRecurringForm
+        :key="editingRecurring?.id || 'create'"
+        :recurring="editingRecurring"
+        :loading="saving"
+        @submit="handleSubmit"
+      />
+    </DModalDialog>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, onUnmounted } from 'vue'
+import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import type { RecurringTransaction } from '~modules/recurring/domain/entities/RecurringTransaction'
-import { CreateRecurringTransactionUseCase } from '~modules/recurring/application/use-cases/CreateRecurringTransactionUseCase'
+import { ManageRecurringTransactionsUseCase } from '~modules/recurring/application/use-cases/ManageRecurringTransactionsUseCase'
 import { useAuth } from '~shared/composables/useAuth'
 import { useLocale } from '~shared/composables/useLocale'
 import { useToast } from '~shared/composables/useToast'
+import { useConfirm } from '~shared/composables/useConfirm'
 import { useRepositories } from '~shared/composables/useRepositories'
 import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
+import DModalDialog from '~shared/ui/molecules/DModalDialog.vue'
 import DRecurringList from '~modules/recurring/ui/organisms/DRecurringList.vue'
 import DRecurringForm from '~modules/recurring/ui/molecules/DRecurringForm.vue'
-
-useHead({ title: 'Transaksi Rutin' })
 
 const router = useRouter()
 const { user } = useAuth()
 const { t } = useLocale()
+useHead(() => ({ title: t.value.recurring.title }))
 const toast = useToast()
+const confirm = useConfirm()
 const repos = useRepositories()
+const manager = new ManageRecurringTransactionsUseCase(repos.recurring)
 
 const recurrings = ref<RecurringTransaction[]>([])
 const loading = ref(false)
@@ -103,6 +90,11 @@ const openCreate = () => {
   showForm.value = true
 }
 
+const openEdit = (item: RecurringTransaction) => {
+  editingRecurring.value = item
+  showForm.value = true
+}
+
 const closeForm = () => {
   showForm.value = false
   editingRecurring.value = undefined
@@ -112,7 +104,7 @@ const loadRecurrings = async () => {
   if (!user.value?.id) return
   loading.value = true
   try {
-    recurrings.value = await repos.recurring.getByUserId(user.value.id)
+    recurrings.value = await manager.list(user.value.id)
   } catch {
     toast.error(t.value.recurring.loadError)
   } finally {
@@ -120,17 +112,24 @@ const loadRecurrings = async () => {
   }
 }
 
-// Routes creation through CreateRecurringTransactionUseCase domain seam (fixes empty-UUID bypass)
 const handleSubmit = async (data: Partial<RecurringTransaction>) => {
   if (!user.value?.id) return
   saving.value = true
   try {
     if (editingRecurring.value) {
-      await repos.recurring.update(editingRecurring.value.id, data)
+      await manager.update(editingRecurring.value.id, {
+        type: data.type,
+        amount: data.amount,
+        category: data.category,
+        categoryId: data.categoryId,
+        note: data.note,
+        frequency: data.frequency,
+        startDate: data.startDate,
+        nextDate: data.startDate
+      })
       toast.success(t.value.recurring.updatedSuccess)
     } else {
-      const useCase = new CreateRecurringTransactionUseCase(repos.recurring)
-      await useCase.execute({
+      await manager.create({
         userId: user.value.id,
         type: data.type!,
         amount: data.amount!,
@@ -151,12 +150,19 @@ const handleSubmit = async (data: Partial<RecurringTransaction>) => {
   }
 }
 
-const handleDelete = async () => {
-  if (!editingRecurring.value) return
+const handleDelete = async (item: RecurringTransaction) => {
+  const confirmed = await confirm.danger(
+    t.value.common.delete,
+    `${item.category} — ${t.value.common.delete}?`,
+    t.value.common.delete,
+    t.value.common.cancel
+  )
+  if (!confirmed) return
+
   try {
-    await repos.recurring.delete(editingRecurring.value.id)
+    await manager.delete(item.id)
     toast.success(t.value.recurring.deletedSuccess)
-    closeForm()
+    if (editingRecurring.value?.id === item.id) closeForm()
     await loadRecurrings()
   } catch {
     toast.error(t.value.recurring.deleteError)
@@ -165,23 +171,12 @@ const handleDelete = async () => {
 
 const handleToggleActive = async (id: string, isActive: boolean) => {
   try {
-    await repos.recurring.update(id, { isActive, updatedAt: new Date() })
+    await manager.toggleActive(id, isActive)
     await loadRecurrings()
   } catch {
     toast.error(t.value.recurring.toggleError)
   }
 }
 
-const onKeydown = (e: KeyboardEvent) => {
-  if (e.key === 'Escape' && showForm.value) closeForm()
-}
-
-onMounted(() => {
-  loadRecurrings()
-  document.addEventListener('keydown', onKeydown)
-})
-
-onUnmounted(() => {
-  document.removeEventListener('keydown', onKeydown)
-})
+onMounted(loadRecurrings)
 </script>

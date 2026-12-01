@@ -23,17 +23,35 @@
         >
           {{ transaction.type === 'income' ? '+' : '-' }}{{ formatMoney(transaction.amount) }}
         </p>
-        <label class="relative inline-flex items-center cursor-pointer mt-1.5">
-          <input
-            type="checkbox"
-            :checked="transaction.isActive"
-            class="sr-only peer"
-            @change="toggleActive"
-          />
-          <div
-            class="w-9 h-5 bg-rule peer-focus-visible:ring-2 peer-focus-visible:ring-accent rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-status after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent-strong"
-          />
-        </label>
+        <div class="mt-1.5 flex items-center justify-end gap-1.5">
+          <button
+            type="button"
+            class="w-7 h-7 rounded-lg inline-flex items-center justify-center text-muted hover:text-ink hover:bg-tray transition-colors focus-ring"
+            :aria-label="t.common.edit"
+            @click="emit('edit', transaction)"
+          >
+            <DIcon name="edit" :size="16" />
+          </button>
+          <button
+            type="button"
+            class="w-7 h-7 rounded-lg inline-flex items-center justify-center text-muted hover:text-expense hover:bg-expense/10 transition-colors focus-ring"
+            :aria-label="t.common.delete"
+            @click="emit('delete', transaction)"
+          >
+            <DIcon name="trash" :size="16" />
+          </button>
+          <label class="relative inline-flex items-center cursor-pointer ml-1">
+            <input
+              type="checkbox"
+              :checked="transaction.isActive"
+              class="sr-only peer"
+              @change="toggleActive"
+            />
+            <div
+              class="w-9 h-5 bg-rule peer-focus-visible:ring-2 peer-focus-visible:ring-accent rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-on-status after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-accent-strong"
+            />
+          </label>
+        </div>
       </div>
     </div>
 
@@ -56,9 +74,11 @@ interface Props {
 const props = defineProps<Props>()
 const emit = defineEmits<{
   toggleActive: [id: string, isActive: boolean]
+  edit: [transaction: RecurringTransaction]
+  delete: [transaction: RecurringTransaction]
 }>()
 
-const { locale, formatMoney, formatDate } = useLocale()
+const { locale, t, formatMoney, formatDate } = useLocale()
 
 const frequencyLabel = computed(() => {
   const labels: Record<string, string> = locale.value === 'id'

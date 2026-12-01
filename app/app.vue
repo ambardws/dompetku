@@ -2,7 +2,7 @@
   <div class="min-h-dvh bg-canvas text-ink transition-colors duration-200">
     <NuxtRouteAnnouncer />
 
-    <!-- Clean Skeleton Auth Gate (No generic indigo spinner) -->
+    <!-- Clean Skeleton Auth Gate (Skipped immediately on public auth routes) -->
     <div v-if="isAuthChecking" class="min-h-dvh max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-6">
       <div class="flex items-center justify-between">
         <div class="h-8 w-32 rounded-xl bg-tray animate-pulse" />
@@ -37,7 +37,7 @@
 import { onMounted, ref } from 'vue'
 import DToastContainer from '~shared/ui/organisms/DToastContainer.vue'
 import DConfirmDialogContainer from '~shared/ui/organisms/DConfirmDialogContainer.vue'
-import { useAuth } from '~shared/composables/useAuth'
+import { useAuth, isPublicRoute } from '~shared/composables/useAuth'
 import { useDarkMode } from '~shared/composables/useDarkMode'
 import { useThemePalette } from '~shared/composables/useThemePalette'
 import { useLocale } from '~shared/composables/useLocale'
@@ -58,17 +58,22 @@ useHead(() => ({
 
 const { init, user } = useAuth()
 const route = useRoute()
-const isAuthChecking = ref(true)
-const publicRoutes = ['/login', '/register']
+const isAuthChecking = ref(!isPublicRoute(route.path))
 
 onMounted(async () => {
-  if (publicRoutes.includes(route.path)) {
+  await init()
+
+  if (isPublicRoute(route.path)) {
+    if (user.value) {
+      await navigateTo('/', { replace: true })
+    }
     isAuthChecking.value = false
     return
   }
 
+  // Close direct-SSR unauthenticated hole: redirect before releasing the gate
   if (!user.value) {
-    await init()
+    await navigateTo('/login', { replace: true })
   }
 
   isAuthChecking.value = false

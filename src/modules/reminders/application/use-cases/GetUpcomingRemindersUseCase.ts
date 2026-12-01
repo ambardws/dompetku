@@ -4,6 +4,7 @@
  */
 import type { BillReminderRepository } from '../../domain/repositories/BillReminderRepository'
 import type { GetUpcomingRemindersInput, UpcomingReminder } from '../../domain/entities/BillReminder'
+import { calculateDaysUntilDue } from '../../domain/utils/dueDate'
 
 export class GetUpcomingRemindersUseCase {
   constructor(private repository: BillReminderRepository) {}
@@ -29,13 +30,9 @@ export class GetUpcomingRemindersUseCase {
       endDate
     )
 
-    // Map to UpcomingReminder with calculated fields
+    // Map to UpcomingReminder with single-source-of-truth due-date math
     const upcomingReminders: UpcomingReminder[] = reminders.map(reminder => {
-      const dueDate = new Date(reminder.nextDueDate)
-      dueDate.setHours(0, 0, 0, 0)
-
-      const diffTime = dueDate.getTime() - today.getTime()
-      const daysUntilDue = Math.floor(diffTime / (1000 * 60 * 60 * 24))
+      const daysUntilDue = calculateDaysUntilDue(reminder.nextDueDate, today)
 
       return {
         reminder,

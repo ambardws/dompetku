@@ -7,7 +7,7 @@
         <p class="text-xs text-muted mt-1">{{ t.budgets.subtitle }}</p>
       </div>
       <div class="w-full sm:w-64">
-        <DPeriodSelector v-model="currentPeriod" />
+        <DDatePickerRange v-model="currentPeriod" />
       </div>
     </div>
 
@@ -165,22 +165,24 @@ import { SetBudgetUseCase } from '~modules/budgets/application/use-cases/SetBudg
 import { GetMonthlyBudgetOverviewUseCase } from '~modules/budgets/application/use-cases/GetMonthlyBudgetOverviewUseCase'
 import type { Budget, BudgetStatus } from '~modules/budgets/domain/entities/Budget'
 import type { Category } from '~modules/categories/domain/entities/Category'
-import type { PeriodValue } from '~modules/analytics/ui/molecules/DPeriodSelector.vue'
+import type { PeriodValue } from '~modules/analytics/ui/molecules/DDatePickerRange.vue'
+import { defaultMonthToDatePeriod } from '~shared/utils/calendar'
 import { useAuth } from '~shared/composables/useAuth'
 import { useLocale } from '~shared/composables/useLocale'
 import { useToast } from '~shared/composables/useToast'
+import { useConfirm } from '~shared/composables/useConfirm'
 import { useRepositories } from '~shared/composables/useRepositories'
 import { useTransactionLedger } from '~shared/composables/useTransactionLedger'
 import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
 import DBudgetForm from '~modules/budgets/ui/molecules/DBudgetForm.vue'
 import DBudgetCard from '~modules/budgets/ui/molecules/DBudgetCard.vue'
-import DPeriodSelector from '~modules/analytics/ui/molecules/DPeriodSelector.vue'
-
-useHead({ title: 'Anggaran' })
+import DDatePickerRange from '~modules/analytics/ui/molecules/DDatePickerRange.vue'
 
 const { user } = useAuth()
 const { t, formatMoneyCompact, formatMonth } = useLocale()
+useHead(() => ({ title: t.value.nav.budgets }))
 const toast = useToast()
+const confirm = useConfirm()
 const repos = useRepositories()
 const { ensureRealtime } = useTransactionLedger()
 
@@ -200,10 +202,7 @@ const overallPercentage = ref(0)
 const selectedBudget = ref<Budget | undefined>(undefined)
 const isLoadingBudgets = ref(true)
 const isSubmitting = ref(false)
-const currentPeriod = ref<PeriodValue>({
-  from: new Date(new Date().getFullYear(), new Date().getMonth(), 1),
-  to: new Date()
-})
+const currentPeriod = ref<PeriodValue>(defaultMonthToDatePeriod())
 
 const currentMonthLabel = computed(() => formatMonth(currentPeriod.value.from))
 
@@ -250,6 +249,14 @@ async function handleSubmitBudget(data: { categoryId: string; amount: number }) 
 
 async function handleDeleteBudget() {
   if (!selectedBudget.value) return
+  const catName = categories.value.find(c => c.id === selectedBudget.value?.categoryId)?.name || t.value.budgets.title
+  const confirmed = await confirm.danger(
+    t.value.common.delete,
+    `${catName} — ${t.value.common.delete}?`,
+    t.value.common.delete,
+    t.value.common.cancel
+  )
+  if (!confirmed) return
   await handleDeleteBudgetWithId(selectedBudget.value.id)
   selectedBudget.value = undefined
 }

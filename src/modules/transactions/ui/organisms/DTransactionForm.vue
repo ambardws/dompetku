@@ -87,11 +87,8 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, watch, computed, onMounted } from 'vue'
+import { reactive, watch, computed, onMounted } from 'vue'
 import type { Transaction, TransactionType } from '~modules/transactions/domain/entities/Transaction'
-import type { Category } from '~modules/categories/domain/entities/Category'
-import { GetCategoriesUseCase } from '~modules/categories/application/use-cases/GetCategoriesUseCase'
-import { InitializeDefaultCategoriesUseCase } from '~modules/categories/application/use-cases/InitializeDefaultCategoriesUseCase'
 import DButton from '../atoms/DButton.vue'
 import DIcon from '../atoms/DIcon.vue'
 import DTextInput from '../atoms/DTextInput.vue'
@@ -99,8 +96,9 @@ import DInputAmount from '../molecules/DInputAmount.vue'
 import DDatePicker from '../molecules/DDatePicker.vue'
 import DCategorySelector from '~modules/categories/ui/molecules/DCategorySelector.vue'
 import { useAuth } from '~shared/composables/useAuth'
-import { useRepositories } from '~shared/composables/useRepositories'
+import { useCategoryCatalog } from '~shared/composables/useCategoryCatalog'
 import { useLocale } from '~shared/composables/useLocale'
+import { resolveCategoryForReceipt } from '~modules/receipt-scanner/domain/utils/categoryMatcher'
 
 interface Props {
   mode?: 'create' | 'edit'
@@ -127,9 +125,7 @@ const emit = defineEmits<{
 
 const { user } = useAuth()
 const { locale } = useLocale()
-const { categories: categoryRepository } = useRepositories()
-const categories = ref<Category[]>([])
-const loadingCategories = ref(false)
+const { categories, isLoading: loadingCategories, load: loadCatalog } = useCategoryCatalog()
 
 const transactionTypes = computed(() => [
   { value: 'income' as TransactionType, label: locale.value === 'id' ? 'Pemasukan' : 'Income', icon: 'plus' as const },
@@ -217,37 +213,41 @@ const resetForm = () => {
   resetErrors()
 }
 
-watch(() => props.transaction, (transaction) => {
-  if (transaction && props.mode === 'edit') {
-    formData.type = transaction.type
-    formData.amount = transaction.amount
-    formData.category = transaction.category
-    formData.categoryId = transaction.categoryId || null
-    formData.note = transaction.note || ''
+const resolveCategoryIdByName = (name: string, type: TransactionType): string | null => {
+  return resolveCategoryForReceipt(name, categories.value, type)?.id || null
+}
 
-    if (transaction.transactionDate) {
-      const date = new Date(transaction.transactionDate)
-      formData.transactionDate = date.toISOString().split('T')[0] || ''
-    }
+// Hydrate form for BOTH edit mode and create-mode receipt-scan prefill
+watch(() => props.transaction, (transaction) => {
+  if (!transaction) return
+  formData.type = transaction.type
+  formData.amount = transaction.amount
+  formData.category = transaction.category
+  formData.categoryId = transaction.categoryId || resolveCategoryIdByName(transaction.category, transaction.type)
+  formData.note = transaction.note || ''
+
+  if (transaction.transactionDate) {
+    const date = new Date(transaction.transactionDate)
+    const yyyy = date.getFullYear()
+    const mm = String(date.getMonth() + 1).padStart(2, '0')
+    const dd = String(date.getDate()).padStart(2, '0')
+    formData.transactionDate = `${yyyy}-${mm}-${dd}`
   }
 }, { immediate: true })
 
+// Once categories finish loading, resolve scanned/legacy category name into categoryId
+watch(categories, () => {
+  if (!formData.categoryId && formData.category) {
+    formData.categoryId = resolveCategoryIdByName(formData.category, formData.type)
+  }
+})
+
 const loadCategories = async (userId?: string) => {
-  if (!userId || loadingCategories.value) return
-
-  loadingCategories.value = true
+  if (!userId) return
   try {
-    const getCategoriesUseCase = new GetCategoriesUseCase(categoryRepository)
-    categories.value = await getCategoriesUseCase.execute({ userId })
-
-    if (categories.value.length === 0) {
-      const initUseCase = new InitializeDefaultCategoriesUseCase(categoryRepository)
-      categories.value = await initUseCase.execute(userId)
-    }
+    await loadCatalog(userId)
   } catch (error) {
     console.error('[DTransactionForm] Failed to load categories:', error)
-  } finally {
-    loadingCategories.value = false
   }
 }
 

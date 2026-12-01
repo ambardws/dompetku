@@ -105,17 +105,15 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, watch, onMounted } from 'vue'
+import { reactive, computed, watch, onMounted } from 'vue'
 import type { RecurringTransaction, RecurringFrequency } from '~modules/recurring/domain/entities/RecurringTransaction'
 import DInputAmount from '~modules/transactions/ui/molecules/DInputAmount.vue'
 import DButton from '~modules/transactions/ui/atoms/DButton.vue'
 import DDatePicker from '~modules/transactions/ui/molecules/DDatePicker.vue'
 import DCategorySelector from '~modules/categories/ui/molecules/DCategorySelector.vue'
 import { useAuth } from '~shared/composables/useAuth'
-import { useRepositories } from '~shared/composables/useRepositories'
+import { useCategoryCatalog } from '~shared/composables/useCategoryCatalog'
 import { useLocale } from '~shared/composables/useLocale'
-import { GetCategoriesUseCase } from '~modules/categories/application/use-cases/GetCategoriesUseCase'
-import type { Category } from '~modules/categories/domain/entities/Category'
 
 interface Props {
   recurring?: RecurringTransaction
@@ -123,13 +121,11 @@ interface Props {
 }
 
 const props = withDefaults(defineProps<Props>(), { loading: false })
-const emit = defineEmits<{ submit: [data: Partial<RecurringTransaction>]; delete: [] }>()
+const emit = defineEmits<{ submit: [data: Partial<RecurringTransaction>] }>()
 
 const { user } = useAuth()
 const { locale } = useLocale()
-const { categories: categoryRepository } = useRepositories()
-const categories = ref<Category[]>([])
-const loadingCategories = ref(false)
+const { categories, isLoading: loadingCategories, load: loadCatalog } = useCategoryCatalog()
 
 const transactionTypes = computed(() => [
   { value: 'income' as const, label: locale.value === 'id' ? 'Pemasukan' : 'Income' },
@@ -186,15 +182,11 @@ const handleSubmit = () => {
 }
 
 const loadCategories = async (userId?: string) => {
-  if (!userId || loadingCategories.value) return
-  loadingCategories.value = true
+  if (!userId) return
   try {
-    const getCategoriesUseCase = new GetCategoriesUseCase(categoryRepository)
-    categories.value = await getCategoriesUseCase.execute({ userId })
+    await loadCatalog(userId)
   } catch (error) {
     console.error('[DRecurringForm] Failed to load categories:', error)
-  } finally {
-    loadingCategories.value = false
   }
 }
 

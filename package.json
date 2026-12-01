@@ -21,20 +21,18 @@
     "@nuxtjs/tailwindcss": "^6.14.0",
     "@phosphor-icons/vue": "^2.2.1",
     "@supabase/supabase-js": "^2.84.0",
-    "@vue/test-utils": "^2.4.6",
-    "jsdom": "^27.2.0",
     "nanoid": "^5.1.6",
-    "node-telegram-bot-api": "^0.66.0",
     "nuxt": "^4.2.1",
     "tesseract.js": "^7.0.0",
-    "vitest": "^4.0.13",
     "vue": "^3.5.24",
-    "vue-cropperjs": "^5.0.0",
     "vue-router": "^4.6.3",
     "xlsx": "^0.18.5"
   },
   "devDependencies": {
     "@vite-pwa/nuxt": "^1.0.7",
-    "@vitest/coverage-v8": "^4.0.15"
+    "@vitest/coverage-v8": "^4.0.15",
+    "@vue/test-utils": "^2.4.6",
+    "jsdom": "^27.2.0",
+    "vitest": "^4.0.13"
   }
 }

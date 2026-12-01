@@ -21,7 +21,7 @@
     <!-- Compact Period + Summary Strip -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
       <div class="lg:col-span-5">
-        <DPeriodSelector v-model="currentPeriod" />
+        <DDatePickerRange v-model="currentPeriod" />
       </div>
       <div class="lg:col-span-7 border border-rule rounded-2xl grid grid-cols-1 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-rule bg-pill">
         <div class="px-4 py-3 flex sm:block items-center justify-between">
@@ -127,26 +127,25 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Transaction } from '~modules/transactions/domain/entities/Transaction'
-import type { Category } from '~modules/categories/domain/entities/Category'
+import { filterTransactions } from '~shared/utils/ledgerSummary'
 import { useAuth } from '~shared/composables/useAuth'
 import { useLocale } from '~shared/composables/useLocale'
 import { useToast } from '~shared/composables/useToast'
 import { useConfirm } from '~shared/composables/useConfirm'
-import { useRepositories } from '~shared/composables/useRepositories'
+import { useCategoryCatalog } from '~shared/composables/useCategoryCatalog'
 import { useTransactionLedger } from '~shared/composables/useTransactionLedger'
 import DIcon from '~modules/transactions/ui/atoms/DIcon.vue'
-import DPeriodSelector from '~modules/analytics/ui/molecules/DPeriodSelector.vue'
+import DDatePickerRange from '~modules/analytics/ui/molecules/DDatePickerRange.vue'
 import DCategoryFilter from '~modules/transactions/ui/molecules/DCategoryFilter.vue'
 import DTransactionRow from '~modules/transactions/ui/molecules/DTransactionRow.vue'
-
-useHead({ title: 'Transaksi' })
 
 const router = useRouter()
 const { user } = useAuth()
 const { t, formatMoney, formatMoneyCompact } = useLocale()
+useHead(() => ({ title: t.value.nav.transactions }))
 const toast = useToast()
 const confirm = useConfirm()
-const repos = useRepositories()
+const { categories, isLoading: isLoadingCategories, load: loadCatalog } = useCategoryCatalog()
 
 const {
   transactions,
@@ -161,8 +160,6 @@ const {
 const searchQuery = ref('')
 const selectedType = ref<'all' | 'expense' | 'income'>('all')
 const selectedCategory = ref('')
-const categories = ref<Category[]>([])
-const isLoadingCategories = ref(false)
 
 const typeFilters = computed(() => [
   { value: 'all' as const, label: t.value.common.all },
@@ -171,27 +168,21 @@ const typeFilters = computed(() => [
 ])
 
 const filteredTransactions = computed(() => {
-  const q = searchQuery.value.trim().toLowerCase()
-  return transactions.value.filter((item) => {
-    if (selectedType.value !== 'all' && item.type !== selectedType.value) return false
-    if (selectedCategory.value && item.categoryId !== selectedCategory.value) return false
-    if (q) {
-      const hay = `${item.category} ${item.note || ''}`.toLowerCase()
-      if (!hay.includes(q)) return false
-    }
-    return true
+  const activeCat = categories.value.find(c => c.id === selectedCategory.value)
+  return filterTransactions(transactions.value, {
+    type: selectedType.value,
+    categoryId: selectedCategory.value || undefined,
+    categoryName: activeCat?.name,
+    query: searchQuery.value
   })
 })
 
 const loadCategories = async () => {
   if (!user.value?.id) return
-  isLoadingCategories.value = true
   try {
-    categories.value = await repos.categories.getByUserId(user.value.id)
+    await loadCatalog(user.value.id)
   } catch {
     toast.error(t.value.categories.loadError)
-  } finally {
-    isLoadingCategories.value = false
   }
 }
 

@@ -22,6 +22,8 @@
         :key="reminder.id"
         :reminder="reminder"
         @toggle-active="handleToggleActive"
+        @edit="emit('edit', $event)"
+        @delete="emit('delete', $event)"
       />
     </div>
   </div>
@@ -35,7 +37,11 @@ import { useLocale } from '~shared/composables/useLocale'
 
 interface Props { reminders: BillReminder[]; loading?: boolean }
 withDefaults(defineProps<Props>(), { loading: false })
-const emit = defineEmits<{ toggleActive: [id: string, isActive: boolean] }>()
+const emit = defineEmits<{
+  toggleActive: [id: string, isActive: boolean]
+  edit: [reminder: BillReminder]
+  delete: [reminder: BillReminder]
+}>()
 
 const { t } = useLocale()
 const handleToggleActive = (id: string, isActive: boolean) => emit('toggleActive', id, isActive)

@@ -23,10 +23,13 @@ export class GetTransactionsByPeriodUseCase {
       input.to
     )
 
-    // Sort by date descending (newest first)
-    return transactions.sort((a, b) => 
-      b.createdAt.getTime() - a.createdAt.getTime()
-    )
+    // Sort by transactionDate descending (newest first), using createdAt as tie-breaker
+    return transactions.sort((a, b) => {
+      const dateA = (a.transactionDate || a.createdAt).getTime()
+      const dateB = (b.transactionDate || b.createdAt).getTime()
+      if (dateB !== dateA) return dateB - dateA
+      return b.createdAt.getTime() - a.createdAt.getTime()
+    })
   }
 
   private validate(input: GetTransactionsByPeriodInput): void {

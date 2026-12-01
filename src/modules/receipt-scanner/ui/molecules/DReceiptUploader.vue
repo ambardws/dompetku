@@ -108,6 +108,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useLocale } from '~shared/composables/useLocale'
+import { useToast } from '~shared/composables/useToast'
 
 interface Props {
   isProcessing?: boolean
@@ -128,6 +129,7 @@ const props = withDefaults(defineProps<Props>(), {
 
 const emit = defineEmits<Emits>()
 const { locale } = useLocale()
+const toast = useToast()
 
 const fileInput = ref<HTMLInputElement | null>(null)
 const previewUrl = ref<string | null>(null)
@@ -155,7 +157,7 @@ const handleDrop = (event: DragEvent) => {
 
 const processFile = (file: File) => {
   if (file.size > 5 * 1024 * 1024) {
-    alert(locale.value === 'id' ? 'Ukuran file terlalu besar. Maksimal 5MB.' : 'File is too large. Maximum 5MB.')
+    toast.error(locale.value === 'id' ? 'Ukuran file terlalu besar. Maksimal 5MB.' : 'File is too large. Maximum 5MB.')
     return
   }
 

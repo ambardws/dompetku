@@ -1,49 +1,89 @@
-import { ref, computed } from 'vue'
+import { computed } from 'vue'
 import { RegisterUseCase } from '~modules/auth/application/use-cases/RegisterUseCase'
 import { LoginUseCase } from '~modules/auth/application/use-cases/LoginUseCase'
-import { LogoutUseCase } from '~modules/auth/application/use-cases/LogoutUseCase'
-import { GetSessionUseCase } from '~modules/auth/application/use-cases/GetSessionUseCase'
 import type { AuthSession, RegisterInput, LoginInput } from '~modules/auth/domain/entities/User'
 import { useRepositories } from '~shared/composables/useRepositories'
 
+export const PUBLIC_ROUTES = ['/login', '/register'] as const
+
+export function isPublicRoute(path: string): boolean {
+  return (PUBLIC_ROUTES as readonly string[]).includes(path)
+}
+
+// Client-only single-flight promise and auth-listener guard
+let inflightInit: Promise<void> | null = null
+let authListenerAttached = false
+
 /**
  * Auth State Management Composable
- * Provides reactive auth state and methods
+ * Single-flight session initialization, reactive Nuxt useState sharing,
+ * and client auth-state listener synchronization.
  */
 export function useAuth() {
   const { auth: repository } = useRepositories()
-  // Use useState to share state across all components
   const session = useState<AuthSession | null>('auth-session', () => null)
+  const initialized = useState<boolean>('auth-initialized', () => false)
   const loading = useState<boolean>('auth-loading', () => false)
   const error = useState<string | null>('auth-error', () => null)
 
-  // Use cases
   const registerUseCase = new RegisterUseCase(repository)
   const loginUseCase = new LoginUseCase(repository)
-  const logoutUseCase = new LogoutUseCase(repository)
-  const getSessionUseCase = new GetSessionUseCase(repository)
 
-  // Computed
   const isAuthenticated = computed(() => session.value !== null)
   const user = computed(() => session.value?.user ?? null)
 
-  /**
-   * Initialize auth - load session
-   */
-  async function init() {
+  function attachAuthListener() {
+    if (!import.meta.client || authListenerAttached) return
+    authListenerAttached = true
     try {
-      loading.value = true
-      session.value = await getSessionUseCase.execute()
-    } catch (e) {
-      error.value = e instanceof Error ? e.message : 'Failed to initialize auth'
-    } finally {
-      loading.value = false
+      const supabase = useSupabaseClient()
+      supabase.auth.onAuthStateChange((_event, sbSession) => {
+        if (sbSession?.user) {
+          session.value = {
+            user: {
+              id: sbSession.user.id,
+              email: sbSession.user.email || '',
+              createdAt: new Date(sbSession.user.created_at)
+            },
+            accessToken: sbSession.access_token,
+            refreshToken: sbSession.refresh_token,
+            expiresAt: sbSession.expires_at ? new Date(sbSession.expires_at * 1000) : new Date()
+          }
+        } else {
+          session.value = null
+        }
+        initialized.value = true
+      })
+    } catch {
+      // Ignore outside Nuxt runtime
     }
   }
 
   /**
-   * Register new user
+   * Single-flight session initialization: deduplicates concurrent calls from
+   * app.vue and global route middleware.
    */
+  async function init(force = false) {
+    attachAuthListener()
+    if (!force && initialized.value) return
+    if (inflightInit) return inflightInit
+
+    inflightInit = (async () => {
+      try {
+        loading.value = true
+        session.value = await repository.getSession()
+      } catch (e) {
+        error.value = e instanceof Error ? e.message : 'Failed to initialize auth'
+      } finally {
+        initialized.value = true
+        loading.value = false
+        inflightInit = null
+      }
+    })()
+
+    return inflightInit
+  }
+
   async function register(input: RegisterInput) {
     try {
       loading.value = true
@@ -53,16 +93,14 @@ export function useAuth() {
 
       if (result.success) {
         if (result.session) {
-          // Registration with immediate session (email confirmed)
           session.value = result.session
+          initialized.value = true
           return { success: true }
-        } else {
-          // Registration successful but email confirmation required
-          return { 
-            success: true, 
-            emailConfirmationRequired: true,
-            message: 'Registration successful! Please check your email to confirm your account.'
-          }
+        }
+        return {
+          success: true,
+          emailConfirmationRequired: true,
+          message: 'Registration successful! Please check your email to confirm your account.'
         }
       }
 
@@ -76,9 +114,6 @@ export function useAuth() {
     }
   }
 
-  /**
-   * Login user
-   */
   async function login(input: LoginInput) {
     try {
       loading.value = true
@@ -88,6 +123,7 @@ export function useAuth() {
 
       if (result.success && result.session) {
         session.value = result.session
+        initialized.value = true
         return { success: true }
       }
 
@@ -101,16 +137,14 @@ export function useAuth() {
     }
   }
 
-  /**
-   * Logout user
-   */
   async function logout() {
     try {
       loading.value = true
       error.value = null
 
-      await logoutUseCase.execute()
+      await repository.logout()
       session.value = null
+      initialized.value = true
 
       return { success: true }
     } catch (e) {
@@ -121,30 +155,26 @@ export function useAuth() {
     }
   }
 
-  /**
-   * Refresh session
-   */
   async function refreshSession() {
     try {
-      session.value = await getSessionUseCase.execute()
-    } catch (e) {
+      session.value = await repository.getSession()
+      initialized.value = true
+    } catch {
       session.value = null
     }
   }
 
   return {
-    // State
     session,
+    initialized,
     loading,
     error,
     isAuthenticated,
     user,
-
-    // Methods
     init,
     register,
     login,
     logout,
-    refreshSession,
+    refreshSession
   }
 }

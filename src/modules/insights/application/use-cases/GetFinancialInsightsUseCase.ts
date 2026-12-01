@@ -41,8 +41,13 @@ export class GetFinancialInsightsUseCase {
       }
     }
 
-    // Calculate spending vs previous period
-    const spendingInsight = await this.generateSpendingTrendInsight(input.userId, startDate)
+    // Calculate spending vs equal-length previous period (reuses already-fetched transactions)
+    const spendingInsight = await this.generateSpendingTrendInsight(
+      input.userId,
+      input.period,
+      startDate,
+      transactions
+    )
     if (spendingInsight) {
       insights.push(spendingInsight.insight)
       if (spendingInsight.recommendation) {
@@ -106,24 +111,23 @@ export class GetFinancialInsightsUseCase {
 
   private async generateSpendingTrendInsight(
     userId: string,
-    currentPeriodStart: Date
+    period: string,
+    currentPeriodStart: Date,
+    currentTransactions: any[]
   ): Promise<{ insight: Insight; recommendation?: Recommendation } | null> {
-    // Get previous month data for comparison
-    const previousMonthEnd = new Date(currentPeriodStart)
-    previousMonthEnd.setDate(previousMonthEnd.getDate() - 1)
-    const previousMonthStart = new Date(previousMonthEnd)
-    previousMonthStart.setDate(1)
-
-    const currentTransactions = await this.transactionRepository.getByPeriod(
-      userId,
-      currentPeriodStart,
-      new Date()
-    )
+    // Compare against an equal-length preceding window
+    const monthsSpan = period === 'last_6_months' ? 6 : period === 'last_3_months' ? 3 : 1
+    const previousEnd = new Date(currentPeriodStart)
+    previousEnd.setMilliseconds(previousEnd.getMilliseconds() - 1)
+    const previousStart = new Date(currentPeriodStart)
+    previousStart.setMonth(previousStart.getMonth() - monthsSpan)
+    previousStart.setDate(1)
+    previousStart.setHours(0, 0, 0, 0)
 
     const previousTransactions = await this.transactionRepository.getByPeriod(
       userId,
-      previousMonthStart,
-      previousMonthEnd
+      previousStart,
+      previousEnd
     )
 
     const currentSpending = currentTransactions
@@ -150,13 +154,31 @@ export class GetFinancialInsightsUseCase {
       severity = 'info'
     }
 
+    const periodLabel =
+      period === 'last_6_months'
+        ? 'the last 6 months'
+        : period === 'last_3_months'
+          ? 'the last 3 months'
+          : 'this month'
+    const previousLabel =
+      period === 'last_6_months'
+        ? 'the prior 6 months'
+        : period === 'last_3_months'
+          ? 'the prior 3 months'
+          : 'last month'
+
     const insight: Insight = {
       type: 'spending_trend',
       title: 'Spending Trend',
-      description: `Your spending this month is ${Math.abs(percentageChange).toFixed(1)}% ${trend === 'up' ? 'higher' : trend === 'down' ? 'lower' : 'similar to'} last month`,
+      description: `Your spending in ${periodLabel} is ${Math.abs(percentageChange).toFixed(1)}% ${trend === 'up' ? 'higher than' : trend === 'down' ? 'lower than' : 'similar to'} ${previousLabel}`,
       value: currentSpending,
       trend,
-      severity
+      severity,
+      period: period as InsightPeriod,
+      metrics: {
+        percentage: Number(Math.abs(percentageChange).toFixed(1)),
+        previousAmount: previousSpending
+      }
     }
 
     let recommendation: Recommendation | undefined
@@ -166,7 +188,10 @@ export class GetFinancialInsightsUseCase {
         type: 'reduce_spending',
         title: 'Consider Reducing Spending',
         description: `Your spending has increased significantly (${percentageChange.toFixed(1)}%). Review your recent expenses and identify areas to cut back.`,
-        potentialSavings: currentSpending - previousSpending
+        potentialSavings: currentSpending - previousSpending,
+        metrics: {
+          percentage: Number(percentageChange.toFixed(1))
+        }
       }
     }
 
@@ -206,7 +231,11 @@ export class GetFinancialInsightsUseCase {
       title: 'Top Spending Category',
       description: `${topCategory} is your largest expense (${percentage.toFixed(1)}% of total spending)`,
       value: topAmount,
-      severity: percentage > 50 ? 'warning' : 'info'
+      severity: percentage > 50 ? 'warning' : 'info',
+      metrics: {
+        categoryName: topCategory,
+        percentage: Number(percentage.toFixed(1))
+      }
     }
   }
 
@@ -240,7 +269,10 @@ export class GetFinancialInsightsUseCase {
       title: 'Savings Rate',
       description: `You're saving ${savingsRate.toFixed(1)}% of your income`,
       value: savings,
-      severity
+      severity,
+      metrics: {
+        percentage: Number(savingsRate.toFixed(1))
+      }
     }
 
     let recommendation: Recommendation | undefined
@@ -250,7 +282,10 @@ export class GetFinancialInsightsUseCase {
         type: 'save_more',
         title: 'Improve Your Savings',
         description: 'Try to save at least 20% of your income. Look for areas to reduce expenses.',
-        action: 'Review your budget and identify non-essential expenses'
+        action: 'Review your budget and identify non-essential expenses',
+        metrics: {
+          percentage: Number(savingsRate.toFixed(1))
+        }
       }
     }
 

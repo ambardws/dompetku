@@ -1,4 +1,4 @@
-import { ref } from 'vue'
+import { useState } from '#imports'
 
 export interface ToastOptions {
   message: string
@@ -12,23 +12,31 @@ interface Toast extends ToastOptions {
   show: boolean
 }
 
-const toasts = ref<Toast[]>([])
 let toastId = 0
 
 export function useToast() {
+  const toasts = useState<Toast[]>('ui-toasts', () => [])
+
+  const remove = (id: number) => {
+    const index = toasts.value.findIndex(t => t.id === id)
+    if (index > -1) {
+      toasts.value.splice(index, 1)
+    }
+  }
+
   const show = (options: ToastOptions) => {
     const id = toastId++
     const toast: Toast = {
       id,
       show: true,
       variant: options.variant || 'info',
-      duration: options.duration || 3000,
+      duration: options.duration ?? 3000,
       ...options
     }
 
     toasts.value.push(toast)
 
-    if (toast.duration > 0) {
+    if (import.meta.client && (toast.duration ?? 0) > 0) {
       setTimeout(() => {
         remove(id)
       }, toast.duration)
@@ -37,28 +45,10 @@ export function useToast() {
     return id
   }
 
-  const success = (message: string, title?: string) => {
-    return show({ message, title, variant: 'success' })
-  }
-
-  const error = (message: string, title?: string) => {
-    return show({ message, title, variant: 'error' })
-  }
-
-  const warning = (message: string, title?: string) => {
-    return show({ message, title, variant: 'warning' })
-  }
-
-  const info = (message: string, title?: string) => {
-    return show({ message, title, variant: 'info' })
-  }
-
-  const remove = (id: number) => {
-    const index = toasts.value.findIndex(t => t.id === id)
-    if (index > -1) {
-      toasts.value.splice(index, 1)
-    }
-  }
+  const success = (message: string, title?: string) => show({ message, title, variant: 'success' })
+  const error = (message: string, title?: string) => show({ message, title, variant: 'error' })
+  const warning = (message: string, title?: string) => show({ message, title, variant: 'warning' })
+  const info = (message: string, title?: string) => show({ message, title, variant: 'info' })
 
   return {
     toasts,
